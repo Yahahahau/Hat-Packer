@@ -35,6 +35,25 @@
     --checker-a: #222226;
     --checker-b: #2b2b30;
 
+
+    /* ---- design system (shared by every layout and component) ---- */
+    /* spacing scale */
+    --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
+    /* radii: pills for actions, cards for page surfaces, windows for tool windows / dialogs, chips inside them */
+    --r-pill: 999px; --r-card: 22px; --r-window: 14px; --r-inner: 10px; --r-chip: 8px;
+    /* surface levels: 0 page, 1 card, 2 raised / input, 3 selected */
+    --line: 1px solid var(--outline);
+    --shadow-1: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+    --shadow-2: var(--shadow);
+    /* type roles */
+    --fs-display: 1.5rem;   /* workspace titles (serif) */
+    --fs-title: 1.05rem;    /* window / section titles (serif) */
+    --fs-body: 0.9rem;      /* descriptions, values */
+    --fs-ctl: 0.86rem;      /* buttons, nav */
+    --fs-label: 0.68rem;    /* eyebrow labels: small caps, tracked */
+    --fs-mono: 0.82rem;     /* XML and numbers */
+    --ls-label: 0.12em;
+
     /* type: serif headlines + clean sans for everything else + mono for XML and numbers */
     --font-serif: "Libre Baskerville", "Source Serif 4", Georgia, "Times New Roman", "Noto Serif Thai", serif;
     --font-ui: "Inter", "Noto Sans Thai", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -382,48 +401,11 @@ html[data-layout="phone"] { --tap: 44px; }
     :root { --pad: 4px; --gap: 4px; }
 }
 
-/* ---------- Desktop: tool panel on the left, frames / preview on the right ---------- */
-html[data-layout="desktop"] #tab-container .pane-spsh:not([hidden]) {
-    display: grid;
-    grid-template-columns: var(--panel-w) minmax(0, 1fr);
-    grid-template-rows: auto auto auto auto minmax(0, 1fr);
-    column-gap: var(--gap);
-    row-gap: var(--gap);
-    align-items: start;
-}
-html[data-layout="desktop"] .pane-spsh #controls-top { grid-column: 1; grid-row: 1; order: 0; }
-html[data-layout="desktop"] .pane-spsh #range-hint   { grid-column: 1; grid-row: 2; }
-html[data-layout="desktop"] .pane-spsh #controls     { grid-column: 1; grid-row: 3; }
-html[data-layout="desktop"] .pane-spsh #status-line  { grid-column: 1; grid-row: 4; }
-html[data-layout="desktop"] .pane-spsh #sprite-frames { grid-column: 2; grid-row: 1 / -1; align-self: stretch; min-height: 0; }
-
-/* the toolbars become vertical panels */
-html[data-layout="desktop"] .pane-spsh .bar,
-html[data-layout="desktop"] .pane-spsh .bar .group {
-    flex-direction: column;
-    align-items: stretch;
-    flex-wrap: nowrap;
-}
-html[data-layout="desktop"] .pane-spsh .bar .counts { text-align: left; order: 0; flex: none; }
-html[data-layout="desktop"] .pane-spsh .bar .group > button,
-html[data-layout="desktop"] .pane-spsh .bar .group > label,
-html[data-layout="desktop"] .pane-spsh .bar .dropup,
-html[data-layout="desktop"] .pane-spsh .bar .dropup > button {
-    width: 100%;
-    justify-content: flex-start;
-}
-html[data-layout="desktop"] .pane-spsh .bar .dropup > button { justify-content: flex-start; }
-html[data-layout="desktop"] .pane-spsh #controls-top .group { margin-bottom: var(--btn-depth); }
-/* bottom panel keeps the main export action last */
-html[data-layout="desktop"] .pane-spsh .drop-up-menu { min-width: 100%; }
-
 /* ---------- Phone: compact, thumb-friendly layout ----------
    header: logo + name + theme switch / character name / tabs
    top bar: 5 equal icon-over-label buttons; bottom bar: 4 icon buttons + one wide Generate button */
 html[data-layout="phone"] {
     --tap: 40px;
-    --btn-depth: 3px;
-    --btn-press: 2px;
 }
 html[data-layout="phone"] #app-shell #app-header {
     display: grid;
@@ -440,13 +422,12 @@ html[data-layout="phone"] #app-shell #character-name-control #char-name { width:
 html[data-layout="phone"] #app-shell #app-tabs { grid-column: 1 / -1; grid-row: 3; padding-bottom: var(--btn-depth); max-width: none; }
 html[data-layout="phone"] #app-shell .app-tab { min-height: 38px; }
 
-/* The phone workspace (bottom nav, status row, sheets) is built in SpritesheetGenControls.svelte.
+/* The phone workspace (bottom nav, status row, sheets) is src/layouts/MobileLayout.svelte.
    Order in the pane: status row (0) / hint (1) / frames (2) / toast (3) / bottom nav (4). The nav is part of the
    flex column, so it never covers the frames; safe areas come from #app-shell's padding. */
 html[data-layout="phone"] #app-shell#app-shell { min-height: 0; }
 html[data-layout="phone"] .mode-icongrid #character-name-control { display: flex; }
 html[data-layout="phone"] #app-shell:not(.mode-icongrid) #character-name-control { display: none; }
-html[data-layout="phone"] .pane-spsh #sprite-frames { overscroll-behavior: contain; touch-action: pan-y; }
 
 /* phone held sideways: one header row, tool rail on the right, frames use the full height */
 html[data-layout="phone"][data-orient="landscape"] #app-shell #app-header { grid-template-columns: auto minmax(0, 1fr) auto; }
@@ -455,25 +436,11 @@ html[data-layout="phone"][data-orient="landscape"] #app-shell #theme-toggle { gr
 html[data-layout="phone"][data-orient="landscape"] #app-shell #app-tabs { grid-column: 2; grid-row: 1; }
 html[data-layout="phone"][data-orient="landscape"] #app-shell #character-name-control { display: none !important; }
 html[data-layout="phone"][data-orient="landscape"] #app-shell .app-tab { min-height: 34px; }
-html[data-layout="phone"][data-orient="landscape"] #tab-container .pane-spsh:not([hidden]) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 72px;
-    grid-template-rows: auto auto auto minmax(0, 1fr);
-    column-gap: var(--gap);
-    row-gap: 0;
-}
-html[data-layout="phone"][data-orient="landscape"] .pane-spsh #phone-bar { grid-column: 1; grid-row: 1; }
-html[data-layout="phone"][data-orient="landscape"] .pane-spsh #range-hint { grid-column: 1; grid-row: 2; margin-bottom: 4px; }
-html[data-layout="phone"][data-orient="landscape"] .pane-spsh #status-line { grid-column: 1; grid-row: 3; margin-bottom: 4px; }
-html[data-layout="phone"][data-orient="landscape"] .pane-spsh #sprite-frames { grid-column: 1; grid-row: 4; min-height: 0; }
-html[data-layout="phone"][data-orient="landscape"] .pane-spsh #phone-nav { grid-column: 2; grid-row: 1 / -1; }
 
 /* frames get the room */
-html[data-layout="phone"] #sprite-frames { min-height: 120px; padding: 6px; gap: 6px; }
 html[data-layout="phone"] #empty-state { padding: 20px 12px; }
 html[data-layout="phone"] #empty-state svg { width: 30px; height: 30px; }
 html[data-layout="phone"] #empty-state p { font-size: 0.85rem; }
-html[data-layout="phone"] #status-line { font-size: 0.8rem; padding: 4px 4px 4px 8px; }
 
 
 /* ---------- Type scale (compact, desktop/tablet): body 15px, buttons ~13px, small text ~12px ---------- */
@@ -515,3 +482,59 @@ html[data-layout="desktop"], html[data-layout="tablet"] { font-size: 15px; }
     #empty-state { animation: hp-card-pop 0.6s var(--ease-spring) backwards; }
     .toast-spring, #status-line { animation: hp-card-pop 0.45s var(--ease-spring) backwards; }
 }
+
+/* ---------- Shared workspace primitives (used by PC / Tablet / Mobile layouts) ---------- */
+.eyebrow {
+    display: block;
+    font-family: var(--font-ui);
+    font-size: var(--fs-label);
+    font-weight: 600;
+    letter-spacing: var(--ls-label);
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+.ws-title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: var(--fs-title);
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--text);
+}
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.icon-only {
+    width: var(--tap);
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+}
+.with-icon { display: inline-flex; align-items: center; gap: var(--sp-2); white-space: nowrap; }
+.seg {
+    display: inline-flex;
+    padding: 3px;
+    gap: 2px;
+    border: var(--line);
+    border-radius: var(--r-pill);
+    background: var(--surface-2);
+}
+.seg > button { border-color: transparent; min-height: calc(var(--tap) - 8px); }
+.seg > button[aria-pressed="true"], .seg > button[aria-selected="true"] {
+    background: var(--accent);
+    color: var(--accent-contrast);
+}
+.vsep { width: 1px; align-self: stretch; margin: 6px var(--sp-1); background: var(--border); flex: none; }
+.ws-card {
+    background: var(--surface);
+    border: var(--line);
+    border-radius: var(--r-card);
+}
+
+/* where the floating status toast sits: above the phone's bottom navigation, low on tablet / PC */
+:root { --toast-bottom: 24px; }
+html[data-layout="phone"] { --toast-bottom: 92px; }
+html[data-layout="phone"][data-orient="landscape"] { --toast-bottom: 12px; }
+
+/* XML Inspector table: technical values in mono, digits aligned */
+dialog table td { font-family: var(--font-mono); font-size: var(--fs-mono); font-variant-numeric: tabular-nums; }

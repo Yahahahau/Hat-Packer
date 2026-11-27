@@ -152,6 +152,18 @@ But for developers, you need the [Rust](https://www.rust-lang.org/tools/install)
 ### v1.6.1
 - Checkbox resting states are now plain still images from the atlas (checked = last "turn on" frame, unchecked = "turn off idle", white or black by theme). They stay until the next click; the sprite strip is only used while the transition plays.
 
+## v3.0.0 - Workspace overhaul: three real device layouts
+The Spritesheet workspace was rebuilt. PC, Tablet and Mobile are now separate layout components (`src/layouts/PCLayout.svelte`, `TabletLayout.svelte`, `MobileLayout.svelte`) on top of one shared controller and shared workspace components; switching size or rotating keeps all project data.
+- **Architecture**: the import / edit / export logic stays in one place (`SpritesheetGenControls.svelte`) and is published as a small workspace API (`src/workspace/workspace.ts`). Shared pieces: `FrameGrid` (assets), `PreviewPane` (animation preview, also used by the full-screen Preview dialog), `SelectionPanel` (inspector), `ToolWindow` (docked window chrome).
+- **PC**: toolbar (assets count, import, undo/redo, window toggles, XML, settings, Export menu), the frames in the centre, and docked tool windows on the right: a **live Animation Preview** (updates when frames change) and the **Selection inspector**. Windows can be closed, collapsed and reopened; their state is remembered.
+- **Tablet** (also wide touch tablets such as iPad landscape, or when *Tablet* is chosen): touch-sized action bar; landscape = frames + side panel, portrait = frames + bottom panel. The panel has Preview / Selection tabs, hides to a slim rail, and remembers its tab and state.
+- **Mobile**: one column (status row, frames, bottom navigation inside the layout), bottom sheets for Add / Edit / Export, full-screen Preview and XML with Back; side rail in landscape.
+- **Design system**: shared tokens for spacing, radii (pill / card / window / inner / chip), surfaces, type roles (serif titles, tracked small-caps labels, sans UI, mono for XML and numbers) and shared primitives (`.eyebrow`, `.ws-title`, `.seg`, `.icon-only`, `.num`).
+- Status messages are a floating toast that never takes room from the workspace; confirmations clear after 5 s, errors stay until dismissed.
+- Existing motion (timings, easing, open / close, hover, press, draw-on and spring animations, Controls collapse, sliding mode switch) is unchanged; docked windows reuse the existing Controls collapse motion.
+- Functionality, XML format, trim / offset / packing / export code are unchanged (no Rust changes).
+- Limits: checked with Playwright (Chromium) at 1440x900, 1024x700, 1180x820 and 820x1180 (tablet), 390x844 and 844x390 (phone), dark and light, against a stubbed WASM module; not on real devices.
+
 ## v2.1.0 - Windows, preview controls, sliding mode switch
 - **Windows** (dialogs, sheets, XML Inspector, Settings, Preview) are squarer: 12 px corners and 8-10 px inner radii instead of the large page-card rounding, with tidier header / body / footer spacing and a serif title.
 - **Preview Animation**: the *Controls* panel now animates open and closed (height, fade and a small rise) and the preview stage resizes together with it, so the picture always uses the space that is left. Closed panels are hidden from keyboard / screen readers.

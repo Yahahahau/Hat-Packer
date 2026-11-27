@@ -31,6 +31,7 @@ function read(): DeviceChoice | null {
 // null = nothing chosen yet (show Welcome)
 export const deviceChoice = writable<DeviceChoice | null>(read());
 export const layoutClass = writable<LayoutClass>('desktop');
+export const orient = writable<'portrait' | 'landscape'>('landscape');
 
 // Breakpoints (viewport width, px). The real viewport decides the structure; the chosen device
 // only changes density / touch-size tokens (see styles.css).
@@ -39,24 +40,35 @@ export const BP_DESKTOP = 1024; // from here: desktop layout (side tool panel)
 
 // A phone held sideways is wider than 640px but only ~320-430px tall: it still gets the phone layout.
 export const PHONE_LANDSCAPE_MAX_H = 480;
-function classify(w: number, h: number): LayoutClass {
+// Wide touch tablets (iPad landscape is 1180-1366 px) get the Tablet layout, not the PC one: when the user
+// chose "Tablet", or chose "Auto" on a touch-only device. Choosing "Desktop" always gives the PC layout.
+function touchOnly(): boolean {
+    try { return matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches; } catch (e) { return false; }
+}
+function classify(w: number, h: number, choice: DeviceChoice | null): LayoutClass {
     if(w < BP_PHONE || (h <= PHONE_LANDSCAPE_MAX_H && w < BP_DESKTOP)) return 'phone';
-    return w < BP_DESKTOP ? 'tablet' : 'desktop';
+    if(w < BP_DESKTOP) return 'tablet';
+    if(choice === 'tablet' || ((choice === 'auto' || choice === null) && touchOnly())) return 'tablet';
+    return 'desktop';
 }
 
 export function initLayout() {
     const root = document.documentElement;
+    let current: DeviceChoice | null = null;
     const apply = () => {
-        const c = classify(window.innerWidth, window.innerHeight);
+        const c = classify(window.innerWidth, window.innerHeight, current);
         root.dataset.layout = c;
         root.dataset.orient = window.innerWidth >= window.innerHeight ? 'landscape' : 'portrait';
         layoutClass.set(c);
+        orient.set(root.dataset.orient as 'portrait' | 'landscape');
     };
     apply();
     window.addEventListener('resize', apply);
     window.addEventListener('orientationchange', apply);
     deviceChoice.subscribe((v) => {
         root.dataset.device = v ?? 'auto';
+        current = v;
+        apply();
         if(v !== null) save(v);
     });
 }

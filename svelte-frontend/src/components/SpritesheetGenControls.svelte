@@ -12,11 +12,9 @@
     import { arrayBufferToBase64, base64DecToArr } from '../b64utils';
     import type { Wasm_T } from '../global';
     import SettingsModal from './SettingsModal.svelte';
-    import DropUpMenu from './DropUpMenu.svelte';
     import Icon from './Icon.svelte';
-    import { layoutClass } from '../device';
-    import { persisted } from '../persist';
-    import { recordHistory, beginPending, endPending, undo, redo, historyState } from '../history';
+    import { wsApi } from '../workspace/workspace';
+    import { recordHistory, beginPending, endPending, undo, redo } from '../history';
     import type { GrowingPacker } from '../../../rust-img-lib/Cargo.toml';
 
     export let wasm: Wasm_T;
@@ -372,7 +370,11 @@
     {
         statusKind = kind;
         statusMsg = msg;
+        // confirmations clear themselves; errors stay until dismissed
+        if(statusTimer) clearTimeout(statusTimer);
+        statusTimer = kind === 'info' ? setTimeout(() => { if(statusKind === 'info') { statusKind = ''; statusMsg = ''; } }, 5000) : null;
     }
+    let statusTimer: ReturnType<typeof setTimeout> | null = null;
 
     let spritesheetXMLModalShown = false;
     let animationPrefixModalShown = false;
@@ -637,23 +639,6 @@
     }
 
 
-    // ---------- phone workspace: bottom navigation + bottom sheets ----------
-    let addSheet = false;
-    let editSheet = false;
-    let exportSheet = false;
-    $: isPhone = $layoutClass === 'phone';
-    // which sheet / view is open decides the highlighted nav item (remembered: the last tool panel used)
-    const lastNav = persisted<string>('phoneNav', 'frames');
-    function closeSheets() { addSheet = false; editSheet = false; exportSheet = false; }
-    function openSheet(which: 'add' | 'edit' | 'export')
-    {
-        closeSheets();
-        addSheet = which === 'add'; editSheet = which === 'edit'; exportSheet = which === 'export';
-        lastNav.set(which);
-    }
-    // run an action after the sheet has closed, so dialogs never stack on top of a sheet
-    function fromSheet(fn: () => void) { closeSheets(); setTimeout(fn, 0); }
-
     function doUndo() { const l = undo(); if(l) setStatus('info', `Undid: ${l}`); }
     function doRedo() { const l = redo(); if(l) setStatus('info', `Redid: ${l}`); }
 
@@ -664,6 +649,28 @@
         if(!xmlViewShown && xmlWasOpen) endPending();
         xmlWasOpen = xmlViewShown;
     }
+
+
+    // publish the workspace API: the device layouts call these, the logic stays here
+    const ZIP_ACCEPT = '.zip,application/zip,application/x-zip-compressed';
+    $: wsApi.set({
+        frameCount, selectedCount, busy, importing,
+        addPNGs: () => openFileDialog(onPNGAdd, 'image/png', true),
+        addZip: () => openFileDialog(onZipAdd, ZIP_ACCEPT, false),
+        addSpritesheet: () => { spritesheetXMLModalShown = true; },
+        selectAll: onSelectAll,
+        selectRange: activateSelectRange,
+        openPrefix: () => { animationPrefixModalShown = true; },
+        cloneSelection, deleteSelection,
+        move: moveSelection,
+        sortByName: sortAllByName,
+        openXML: () => { xmlViewShown = true; },
+        openAnimation: () => { animationViewShown = true; },
+        openSettings: () => { settingsModalShown = true; },
+        exportXML: () => { addImagesToPacker(generateSpritesheetXML).then(() => {}); },
+        exportSequence: () => { addImagesToPacker(generateImageSequence).then(() => {}); },
+        undo: doUndo, redo: doRedo,
+    });
 
     function activateSelectRange()
     {
@@ -714,45 +721,6 @@
 <AnimationView bind:showView={animationViewShown} />
 <XmlTableView bind:showView={xmlViewShown} />
 
-{#if !isPhone}
-<!-- top bar: bring frames in, look at them -->
-<div id="controls-top" class="bar">
-    <div class="group">
-        <button class="btn-primary" disabled={importing} on:click={()=>{ openFileDialog(onPNGAdd, 'image/png', true) }}><Icon name="image-plus" /> <span>Add PNGs</span></button>
-        <button disabled={importing} on:click={()=>{ openFileDialog(onZipAdd, '.zip,application/zip,application/x-zip-compressed', false) }}><Icon name="archive" /> <span>Add ZIP</span></button>
-        <button on:click={()=>{ spritesheetXMLModalShown = true }}><Icon name="sheet" /> <span>Add Spritesheet</span></button>
-    </div>
-    <div class="counts" aria-live="polite">
-        <strong>{frameCount}</strong> frame{frameCount === 1 ? '' : 's'}
-        <span class="dot">&middot;</span>
-        <strong>{selectedCount}</strong> selected
-        <button type="button" class="btn-flat hist-btn" disabled={!$historyState.canUndo} title="Undo" aria-label="Undo" on:click={doUndo}><Icon name="undo" size={18} /></button>
-        <button type="button" class="btn-flat hist-btn" disabled={!$historyState.canRedo} title="Redo" aria-label="Redo" on:click={doRedo}><Icon name="redo" size={18} /></button>
-    </div>
-    <div class="group">
-        <DropUpMenu buttonText="View" icon="eye" direction="down" align="right">
-            <button on:click|stopPropagation={()=>{ xmlViewShown = true; }}><Icon name="code" /> View XML structure</button>
-            <button on:click|stopPropagation={()=>{ animationViewShown = true; }}><Icon name="film" /> View Animation</button>
-        </DropUpMenu>
-        <button on:click={()=>{ settingsModalShown = true; }}><Icon name="settings" /> <span>Settings</span></button>
-    </div>
-</div>
-
-{/if}
-
-{#if isPhone}
-<!-- phone: one slim status row (work status + undo/redo + settings) ... -->
-<div id="phone-bar" role="toolbar" aria-label="Status and history">
-    <div class="counts" aria-live="polite">
-        {#if busy}<span class="busy-dot" aria-hidden="true"></span>Working... {:else}
-        <strong>{frameCount}</strong> frame{frameCount === 1 ? '' : 's'} <span class="dot">&middot;</span> <strong>{selectedCount}</strong> selected{/if}
-    </div>
-    <button type="button" class="btn-flat tool-btn" disabled={!$historyState.canUndo} aria-label="Undo{$historyState.undoLabel ? ': ' + $historyState.undoLabel : ''}" on:click={doUndo}><Icon name="undo" size={20} /></button>
-    <button type="button" class="btn-flat tool-btn" disabled={!$historyState.canRedo} aria-label="Redo{$historyState.redoLabel ? ': ' + $historyState.redoLabel : ''}" on:click={doRedo}><Icon name="redo" size={20} /></button>
-    <button type="button" class="btn-flat tool-btn" aria-label="Settings" on:click={()=>{ settingsModalShown = true; }}><Icon name="settings" size={20} /></button>
-</div>
-{/if}
-
 {#if statusMsg}
     <div id="status-line" in:toastIn out:toastOut class="status-{statusKind}" role={statusKind === 'error' ? 'alert' : 'status'}>
         <Icon name={statusKind === 'error' ? 'alert' : 'check'} size={18} />
@@ -761,169 +729,30 @@
     </div>
 {/if}
 
-{#if !isPhone}
-<!-- bottom bar: act on the selection, export -->
-<div id="controls" class="bar">
-    <div class="group">
-        <label for="select-all" class="chip">
-            <input bind:this={selectAllCheckbox} type="checkbox" name="select-all" id="select-all" on:change={()=>{ onSelectAll(selectAllCheckbox.checked) }} />
-            Select all
-        </label>
-        <button disabled={selectedCount < 1} on:click={()=>{ animationPrefixModalShown = true; }}><Icon name="tag" /> <span>Set Animation Prefix</span></button>
-        <DropUpMenu buttonText="Selection" icon="layers" disabled={frameCount < 1}>
-            <button on:click|stopPropagation={()=>{ animationPrefixModalShown = true; }}><Icon name="tag" /> Set animation prefix</button>
-            <button class="menu-danger" on:click|stopPropagation={deleteSelection}><Icon name="trash" /> Delete Selection</button>
-            <button on:click|stopPropagation={cloneSelection}><Icon name="copy" /> Clone Selection</button>
-            <button disabled={$spriteframes.length <= 0} on:click|stopPropagation={activateSelectRange}><Icon name="selection" /> Toggle Select on Range</button>
-        </DropUpMenu>
-        <DropUpMenu buttonText="Order" icon="sort" disabled={frameCount < 1}>
-            <button disabled={selectedCount < 1} on:click|stopPropagation={()=>{ moveSelection('start') }}><Icon name="chevrons-left" /> Move selection to start</button>
-            <button disabled={selectedCount < 1} on:click|stopPropagation={()=>{ moveSelection('left') }}><Icon name="arrow-left" /> Move selection earlier</button>
-            <button disabled={selectedCount < 1} on:click|stopPropagation={()=>{ moveSelection('right') }}><Icon name="arrow-right" /> Move selection later</button>
-            <button disabled={selectedCount < 1} on:click|stopPropagation={()=>{ moveSelection('end') }}><Icon name="chevrons-right" /> Move selection to end</button>
-            <button on:click|stopPropagation={sortAllByName}><Icon name="sort" /> Sort all by name (1, 2, 10)</button>
-        </DropUpMenu>
-    </div>
-    <div class="group">
-        <DropUpMenu buttonText={busy ? 'Working...' : 'Generate'} icon="download" primary={true} disabled={busy} align="right">
-            <button on:click={()=>{ addImagesToPacker(generateSpritesheetXML).then(()=>{}) }}><Icon name="code" /> Generate XML</button>
-            <button on:click={()=>{ addImagesToPacker(generateImageSequence).then(()=>{}) }}><Icon name="film" /> Generate PNG sequence</button>
-        </DropUpMenu>
-    </div>
-</div>
-
-{/if}
-
-{#if isPhone}
-<!-- ... and a bottom navigation that sits IN the layout (never over the frames) -->
-<nav id="phone-nav" aria-label="Main tools">
-    <button type="button" class:on={addSheet} on:click={()=>{ openSheet('add') }} disabled={importing}><Icon name="plus" size={22} /><span>Add</span></button>
-    <button type="button" class:on={editSheet} on:click={()=>{ openSheet('edit') }} disabled={frameCount < 1}><Icon name="edit" size={22} /><span>Edit</span></button>
-    <button type="button" on:click={()=>{ closeSheets(); animationViewShown = true; }} disabled={frameCount < 1}><Icon name="play" size={22} /><span>Preview</span></button>
-    <button type="button" on:click={()=>{ closeSheets(); xmlViewShown = true; }} disabled={frameCount < 1}><Icon name="code" size={22} /><span>XML</span></button>
-    <button type="button" class="nav-export" class:on={exportSheet} on:click={()=>{ openSheet('export') }} disabled={busy}><Icon name="download" size={22} /><span>{busy ? 'Working' : 'Export'}</span></button>
-</nav>
-
-<!-- Asset browser: where frames come from -->
-<Modal bind:showModal={addSheet} sheet>
-    <p slot="header">Add frames</p>
-    <div class="sheet-list">
-        <button class="btn-primary" on:click={()=>{ fromSheet(()=>openFileDialog(onPNGAdd, 'image/png', true)) }}><Icon name="image-plus" /> Add PNGs</button>
-        <button on:click={()=>{ fromSheet(()=>openFileDialog(onZipAdd, '.zip,application/zip,application/x-zip-compressed', false)) }}><Icon name="archive" /> Add ZIP</button>
-        <button on:click={()=>{ fromSheet(()=>{ spritesheetXMLModalShown = true }) }}><Icon name="sheet" /> Add Spritesheet + XML</button>
-    </div>
-</Modal>
-
-<!-- Inspector: act on the selected frames -->
-<Modal bind:showModal={editSheet} sheet>
-    <p slot="header">Edit frames <span class="sheet-count">{selectedCount} of {frameCount} selected</span></p>
-    <div class="sheet-grid">
-        <button on:click={()=>{ onSelectAll(true) }}><Icon name="check" /> Select all</button>
-        <button on:click={()=>{ onSelectAll(false) }}><Icon name="x" /> Clear selection</button>
-        <button disabled={selectedCount < 1} on:click={()=>{ fromSheet(()=>{ animationPrefixModalShown = true }) }}><Icon name="tag" /> Animation prefix</button>
-        <button on:click={()=>{ fromSheet(activateSelectRange) }}><Icon name="selection" /> Select range</button>
-        <button disabled={selectedCount < 1} on:click={cloneSelection}><Icon name="copy" /> Clone</button>
-        <button class="menu-danger" disabled={selectedCount < 1} on:click={()=>{ deleteSelection(); closeSheets(); }}><Icon name="trash" /> Delete</button>
-    </div>
-    <p class="sheet-label">Order</p>
-    <div class="sheet-grid four">
-        <button disabled={selectedCount < 1} aria-label="Move selection to start" on:click={()=>{ moveSelection('start') }}><Icon name="chevrons-left" /></button>
-        <button disabled={selectedCount < 1} aria-label="Move selection earlier" on:click={()=>{ moveSelection('left') }}><Icon name="arrow-left" /></button>
-        <button disabled={selectedCount < 1} aria-label="Move selection later" on:click={()=>{ moveSelection('right') }}><Icon name="arrow-right" /></button>
-        <button disabled={selectedCount < 1} aria-label="Move selection to end" on:click={()=>{ moveSelection('end') }}><Icon name="chevrons-right" /></button>
-    </div>
-    <div class="sheet-list">
-        <button on:click={()=>{ sortAllByName(); closeSheets(); }}><Icon name="sort" /> Sort all by name (1, 2, 10)</button>
-    </div>
-</Modal>
-
-<!-- Export options fit the screen; the heavy work starts from here -->
-<Modal bind:showModal={exportSheet} sheet>
-    <p slot="header">Export</p>
-    <label class="field" for="export-char-name">
-        <span>Character name (used for the file names)</span>
-        <input id="export-char-name" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Character Name" bind:value={charname} />
-    </label>
-    {#if !charname || charname.trim() === ''}
-        <p class="sheet-hint" role="status">Type a character name to enable export.</p>
-    {/if}
-    <div class="sheet-list">
-        <button class="btn-primary" disabled={frameCount < 1 || busy || !charname || charname.trim() === ''} on:click={()=>{ fromSheet(()=>{ addImagesToPacker(generateSpritesheetXML).then(()=>{}) }) }}><Icon name="code" /> Generate spritesheet + XML</button>
-        <button disabled={frameCount < 1 || busy || !charname || charname.trim() === ''} on:click={()=>{ fromSheet(()=>{ addImagesToPacker(generateImageSequence).then(()=>{}) }) }}><Icon name="film" /> Generate PNG sequence</button>
-        <button on:click={()=>{ fromSheet(()=>{ settingsModalShown = true }) }}><Icon name="settings" /> Export settings (trim, padding, ...)</button>
-    </div>
-</Modal>
-{/if}
 
 <style>
-    /* `order` positions these among the frame panel (order 2) inside the pane's flex column */
-    #controls-top { order: 0; }
-    #status-line { order: 3; }
-    #controls { order: 4; }
-
-    .bar {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 6px 10px;
-        padding: 6px 6px 11px;
-        background-color: var(--surface);
-        border: 1px solid var(--outline);
-        border-radius: 24px;
-    }
-
-    .group {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px;
-    }
-
-    .bar button,
-    .group :global(.dropup > button) {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        white-space: nowrap;
-    }
-
-    .counts {
-        flex: 1 1 auto;
-        text-align: center;
-        color: var(--text-muted);
-        font-size: 0.92rem;
-        white-space: nowrap;
-    }
-
-    .counts strong {
-        color: var(--text);
-    }
-
-    .counts .dot {
-        margin: 0 6px;
-    }
-
-    .chip {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        padding: 0 12px;
-        white-space: nowrap;
-    }
-
     .menu-danger {
         color: var(--danger);
     }
 
+    /* floating status toast: never takes room from the workspace; each layout sets --toast-bottom */
     #status-line {
+        position: fixed;
+        z-index: 40;
+        left: 50%;
+        bottom: calc(var(--toast-bottom, 20px) + env(safe-area-inset-bottom));
+        translate: -50% 0;
+        width: max-content;
+        max-width: min(560px, calc(100vw - 24px));
         display: flex;
         align-items: center;
         gap: 10px;
-        padding: 6px 6px 6px 12px;
-        border-radius: var(--radius-sm);
+        padding: 6px 6px 6px 14px;
+        border-radius: var(--r-window);
         border: 1px solid var(--border);
-        font-size: 0.92rem;
+        background: var(--surface);
+        box-shadow: var(--shadow-2);
+        font-size: var(--fs-body);
     }
 
     #status-line span {
@@ -931,14 +760,13 @@
     }
 
     #status-line.status-error {
-        background: var(--danger-soft);
+        background: linear-gradient(var(--danger-soft), var(--danger-soft)), var(--surface);
         border-color: var(--danger);
         color: var(--danger);
     }
 
     #status-line.status-info {
-        background: var(--accent-soft);
-        border-color: var(--accent);
+        border-color: var(--border-strong);
     }
 
     .status-close {
@@ -1012,60 +840,4 @@
     }
 
 
-    .hist-btn { width: 32px; min-height: 32px; height: 32px; padding: 0; margin-left: 4px; display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; }
-    .hist-btn:disabled { opacity: 0.35; }
-
-    /* ----- phone workspace ----- */
-    #phone-bar { order: 0; display: flex; align-items: center; gap: 2px; padding: 0 0 0 4px; min-height: 40px; flex: none; }
-    #phone-bar .counts { flex: 1 1 auto; text-align: left; font-size: 0.85rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-    .tool-btn { width: 44px; min-height: 40px; height: 40px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
-    .tool-btn:disabled { opacity: 0.35; }
-    .busy-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--accent); animation: busy-pulse 0.9s ease-in-out infinite alternate; }
-    @keyframes busy-pulse { from { opacity: 0.3; } to { opacity: 1; } }
-
-    #phone-nav {
-        order: 4;
-        flex: none;
-        display: grid;
-        grid-template-columns: repeat(5, minmax(0, 1fr));
-        gap: 6px;
-        padding: 6px 6px 11px;
-        background-color: var(--surface);
-        border: 1px solid var(--outline);
-        border-radius: 24px;
-    }
-    #phone-nav button {
-        display: flex; flex-direction: column; align-items: center; justify-content: center;
-        gap: 2px; min-height: 52px; padding: 4px 2px; font-size: 0.72rem; line-height: 1.1;
-    }
-    #phone-nav button.on :global(svg) { animation: hp-hop 0.55s var(--ease-spring); }
-    #phone-nav button.on { border-color: var(--outline); color: var(--text); background-color: var(--accent-soft); }
-    #phone-nav .nav-export { background: var(--accent); color: var(--accent-contrast); }
-
-    .sheet-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 4px; }
-    .sheet-list button { display: flex; align-items: center; justify-content: flex-start; gap: 12px; min-height: 52px; font-size: 1rem; text-align: left; }
-    .sheet-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
-    .sheet-grid.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    .sheet-grid button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 6px; font-size: 0.9rem; }
-    .sheet-hint { margin: 8px 0 0; font-size: 0.85rem; color: var(--text-muted); }
-    .sheet-label { margin: 10px 0 6px; font-size: 0.8rem; color: var(--text-muted); }
-    .sheet-count { font-weight: 400; font-size: 0.8rem; color: var(--text-muted); margin-left: 8px; }
-
-    /* landscape phone: tool rail on the right instead of a bottom bar (keeps the frames tall) */
-    :global(html[data-layout="phone"][data-orient="landscape"]) #phone-nav {
-        grid-template-columns: 1fr;
-        grid-auto-rows: minmax(0, 1fr);
-        padding: 4px 4px 9px;
-        gap: 4px;
-    }
-    :global(html[data-layout="phone"][data-orient="landscape"]) #phone-nav button { min-height: 0; flex-direction: column; font-size: 0.66rem; }
-
-    /* narrow tablets / phones: let the count drop to its own row, keep buttons large */
-    @media screen and (max-width: 720px) {
-        .counts {
-            order: 3;
-            flex: 1 1 100%;
-            text-align: left;
-        }
-    }
 </style>

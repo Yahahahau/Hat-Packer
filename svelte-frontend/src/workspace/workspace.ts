@@ -1,0 +1,49 @@
+import { writable } from 'svelte/store';
+import { persisted } from '../persist';
+
+// The workspace API: SpritesheetGenControls owns the real logic (import, edit, export, dialogs) and
+// publishes it here. The three device layouts (PC / Tablet / Mobile) only build their own UI on top
+// of it, so the business logic exists exactly once and survives layout switches and rotation.
+export interface WsApi {
+    frameCount: number;
+    selectedCount: number;
+    busy: boolean;
+    importing: boolean;
+
+    addPNGs(): void;
+    addZip(): void;
+    addSpritesheet(): void;
+
+    selectAll(value: boolean): void;
+    selectRange(): void;
+    openPrefix(): void;
+    cloneSelection(): void;
+    deleteSelection(): void;
+    move(mode: 'start' | 'left' | 'right' | 'end'): void;
+    sortByName(): void;
+
+    openXML(): void;
+    openAnimation(): void;
+    openSettings(): void;
+
+    exportXML(): void;
+    exportSequence(): void;
+
+    undo(): void;
+    redo(): void;
+}
+
+const noop = () => {};
+export const wsApi = writable<WsApi>({
+    frameCount: 0, selectedCount: 0, busy: false, importing: false,
+    addPNGs: noop, addZip: noop, addSpritesheet: noop,
+    selectAll: noop, selectRange: noop, openPrefix: noop, cloneSelection: noop, deleteSelection: noop,
+    move: noop, sortByName: noop, openXML: noop, openAnimation: noop, openSettings: noop,
+    exportXML: noop, exportSequence: noop, undo: noop, redo: noop,
+});
+
+// ---- window / panel state, remembered per layout ----
+// PC: docked tool windows beside the frames
+export const pcWindows = persisted('pc.windows', { preview: true, inspector: true, previewCollapsed: false, inspectorCollapsed: false });
+// Tablet: one side (landscape) / bottom (portrait) panel with tabs
+export const tabletPanel = persisted<{ open: boolean; tab: 'preview' | 'selection' }>('tablet.panel', { open: true, tab: 'preview' });

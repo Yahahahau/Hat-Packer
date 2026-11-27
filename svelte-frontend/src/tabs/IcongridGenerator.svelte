@@ -127,7 +127,8 @@
     {#if !hasPreview}
         <div id="preview-empty">
             <Icon name="grid" size={40} />
-            <p><strong>Icongrid preview</strong></p>
+            <span class="eyebrow">Icongrid</span>
+            <h2 class="ws-title">Nothing to preview yet</h2>
             <p>
                 {#if isLegacy}
                     Legacy Mode: add an existing icongrid, add the icons you want to put in it, then generate.
