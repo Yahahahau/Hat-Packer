@@ -39,6 +39,8 @@ jobs:
         run: |
           npm install
           npm run build
+      - name: Version the bundle links (cache busting)
+        run: sed -i "s/__BUILD__/${GITHUB_SHA::8}/g" svelte-frontend/public/index.html
       - name: Check build output
         run: ls -R svelte-frontend/public/build && test -f svelte-frontend/public/index.html
       - uses: actions/upload-pages-artifact@v3

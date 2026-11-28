@@ -152,6 +152,13 @@ But for developers, you need the [Rust](https://www.rust-lang.org/tools/install)
 ### v1.6.1
 - Checkbox resting states are now plain still images from the atlas (checked = last "turn on" frame, unchecked = "turn off idle", white or black by theme). They stay until the next click; the sprite strip is only used while the transition plays.
 
+## v3.0.2 - No more blank black page after an update
+- **Cause (most likely):** after a deploy the browser can keep an old `bundle.js` while the old WASM file it asks for no longer exists on the server. The app waits for the WASM, so you got an empty dark page with no message. I could not open the live site from here, so this is the leading explanation, not a confirmed reproduction.
+- A boot screen ("Hat Packer" + loading bar) now shows until the app has started.
+- If start-up fails (file missing, WASM error, error while building the UI) or takes more than 15 s, it shows the reason and a **Reload** button that fetches a fresh copy.
+- `bundle.js`, `bundle.css` and `global.css` are versioned per deploy (`?v=<commit>`), so new deploys are not served from an old cache.
+- If you still see a blank page on an old cached copy: close the tab and open the site again, or clear the site's data.
+
 ## v3.0.1 - Preview now matches the animation prefix
 - **Numbered PNGs form one animation**: importing `idle0001.png ... idle0008.png` (PNG or ZIP) now gives all of them the prefix `idle`, the same rule already used for frames from an existing spritesheet (Settings: digits to trim, -1 = all). Before, every PNG kept its full name as its own prefix, so the Preview list showed `idle0001`, `idle0002`, ... as separate one-frame animations. Names without trailing digits are unchanged.
 - Frame cards show the prefix plus the frame's number inside that animation (`idle #3`), the same order the Preview and the XML use.
