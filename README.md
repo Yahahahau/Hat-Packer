@@ -152,6 +152,12 @@ But for developers, you need the [Rust](https://www.rust-lang.org/tools/install)
 ### v1.6.1
 - Checkbox resting states are now plain still images from the atlas (checked = last "turn on" frame, unchecked = "turn off idle", white or black by theme). They stay until the next click; the sprite strip is only used while the transition plays.
 
+## v3.0.1 - Preview now matches the animation prefix
+- **Numbered PNGs form one animation**: importing `idle0001.png ... idle0008.png` (PNG or ZIP) now gives all of them the prefix `idle`, the same rule already used for frames from an existing spritesheet (Settings: digits to trim, -1 = all). Before, every PNG kept its full name as its own prefix, so the Preview list showed `idle0001`, `idle0002`, ... as separate one-frame animations. Names without trailing digits are unchanged.
+- Frame cards show the prefix plus the frame's number inside that animation (`idle #3`), the same order the Preview and the XML use.
+- The Preview shows which prefix is on screen and how many frames it has (top-left of the stage), also when *Controls* is collapsed.
+- Fixed a race when switching prefixes quickly or while a live reload ran: frames and images of two prefixes could get mixed. Loading is now all-or-nothing and the newest choice always wins (also for the XML Inspector and frame thumbnails). The dropdown handler that loaded the *previous* prefix first was removed.
+
 ## v3.0.0 - Workspace overhaul: three real device layouts
 The Spritesheet workspace was rebuilt. PC, Tablet and Mobile are now separate layout components (`src/layouts/PCLayout.svelte`, `TabletLayout.svelte`, `MobileLayout.svelte`) on top of one shared controller and shared workspace components; switching size or rotating keeps all project data.
 - **Architecture**: the import / edit / export logic stays in one place (`SpritesheetGenControls.svelte`) and is published as a small workspace API (`src/workspace/workspace.ts`). Shared pieces: `FrameGrid` (assets), `PreviewPane` (animation preview, also used by the full-screen Preview dialog), `SelectionPanel` (inspector), `ToolWindow` (docked window chrome).

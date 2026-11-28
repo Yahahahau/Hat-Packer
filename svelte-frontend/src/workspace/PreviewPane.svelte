@@ -62,6 +62,7 @@
             animController.stopAnimation();
             stripFrames = [];
             loadedSig = '';
+            loadedPrefix = null;
         }
     }
 
@@ -88,6 +89,14 @@
                 prefixArray = [ ...prefixArray, k ];
             }
         }
+    }
+
+    // the prefix that is on screen; switching the dropdown reloads right away
+    let loadedPrefix: string | null = null;
+    $: if(active && wasShown && animController && selectedOption !== undefined && loadedPrefix !== null && selectedOption !== loadedPrefix)
+    {
+        if(reloadTimer) { clearTimeout(reloadTimer); reloadTimer = null; }
+        loadPrefix(selectedOption);
     }
 
     // live: frames edited / reordered / re-prefixed while visible -> reload (debounced, only when the set changed)
@@ -143,11 +152,13 @@
         animController.stopAnimation();
         const frames = prefixes.get(prefix) || [];
         loadedSig = sigOf(frames);
+        loadedPrefix = prefix;
         stripFrames = [];
         curIdx = 0;
         if(frames.length > 0)
         {
-            await animController.initFrames(frames);
+            // a newer load (another prefix) won the race: leave everything to it
+            if(!(await animController.initFrames(frames))) return;
             stripFrames = frames; // after the images are loaded, so the thumbnails can be drawn
             fitScale();
             animController.showFrame(0);
@@ -214,6 +225,8 @@
 <div class="anim-layout" class:compact>
         <div class="stage" bind:this={stageElement}>
             <canvas bind:this={canvasElement}></canvas>
+            <!-- which animation prefix is on screen: always visible, also when Controls is collapsed -->
+            {#if loadedPrefix !== null && stripFrames.length}<span class="now-prefix" title={'Playing prefix: ' + loadedPrefix}>{loadedPrefix} <span class="np-n">{stripFrames.length}f</span></span>{/if}
         </div>
 
         <!-- frame strip: swipe sideways, tap a frame to look at it -->
@@ -243,7 +256,7 @@
         <div id="{idp}anim-controls" class="anim-view-container">
             <label class="field grow" for="{idp}anim-prefix">
                 <span>Animation Prefix</span>
-                <select on:change={()=> { loadPrefix(selectedOption); }} name="anim-prefix" id="{idp}anim-prefix" bind:value={selectedOption}>
+                <select name="anim-prefix" id="{idp}anim-prefix" bind:value={selectedOption}>
                     {#each prefixArray as prefix (prefix)}
                         <option value="{prefix}">{prefix}</option>
                     {/each}
@@ -398,4 +411,25 @@
     .compact .ctl-wrap { margin-top: -8px; }
     .compact .ctl-wrap.open { margin-top: 0; }
     .compact .stage { min-height: 110px; }
+    /* which prefix is on screen, always visible (also when Controls is collapsed) */
+    .now-prefix {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        max-width: calc(100% - 16px);
+        background: var(--surface);
+        pointer-events: none;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        padding: 2px 10px;
+        border: var(--line);
+        border-radius: var(--r-pill);
+        font-family: var(--font-mono);
+        font-size: var(--fs-mono);
+        color: var(--text);
+    }
+    .np-n { color: var(--text-muted); }
+    .compact .transport { flex-wrap: wrap; row-gap: 6px; }
+    .transport > button:not(.play-btn):not(.ctl-toggle) { flex: none; }
 </style>

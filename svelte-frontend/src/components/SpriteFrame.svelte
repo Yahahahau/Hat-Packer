@@ -11,6 +11,8 @@
     export let frameInfo: SpriteFrameData;
     export let onRangeClick: Function;
     export let rangeSelectionMode: boolean;
+    // position of this frame inside its animation (1-based), as the preview and the XML count it
+    export let animIndex = 0;
 
     let spriteframesize = 120;
     let showImage = false;
@@ -78,7 +80,7 @@
     }
 
     async function loadImage() {
-        await animController.initFrames([ frameInfo ]);
+        if(!(await animController.initFrames([ frameInfo ]))) return;
         animController.clearCanvas();
         animController.animationScale = spriteframesize/Math.max(frameInfo.frameRect.frameWidth, frameInfo.frameRect.frameHeight);
         animController.drawImage(animController.curImgs[0], frameInfo, false);
@@ -175,7 +177,7 @@
             Please use a browser that supports canvas rendering! (like Chrome or Firefox)
         </canvas>
     </div>
-    <p class="frame-name">{frameInfo.animationPrefix}</p>
+    <p class="frame-name" title="Animation prefix {frameInfo.animationPrefix}, frame {animIndex}">{frameInfo.animationPrefix}{#if animIndex}<span class="anim-idx">#{animIndex}</span>{/if}</p>
     <p class="frame-size" title="Packed size{wasTrimmed ? ' (after trim) / original size' : ''}">{#if wasTrimmed}Trimmed: {shownW} &times; {shownH} px<span class="frame-orig">Original: {frameInfo.frameRect.frameWidth} &times; {frameInfo.frameRect.frameHeight} px</span>{:else}{shownW} &times; {shownH} px{/if}</p>
 </div>
 
@@ -272,6 +274,7 @@
         display: block;
     }
 
+    .anim-idx { margin-left: 6px; font-family: var(--font-mono); font-size: 0.85em; color: var(--text-muted); }
     .frame-name {
         width: 100%;
         margin: 0;

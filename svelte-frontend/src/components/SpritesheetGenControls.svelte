@@ -99,7 +99,10 @@
                 newFrame.transform.newHeight = imgHeight;
                 newFrame.frameRect.frameWidth = imgWidth;
                 newFrame.frameRect.frameHeight = imgHeight;
-                newFrame.animationPrefix = f.name.replace(/\.png$/i, '');
+                // same rule as frames from an existing spritesheet: "idle0003.png" -> animation "idle",
+                // so numbered PNGs form ONE animation (preview and XML names match what the user expects)
+                const baseName = f.name.replace(/\.png$/i, '');
+                newFrame.animationPrefix = removeNumericSuffix(baseName, imgSettings.xmlAnimPrefixTrimChars) || baseName;
 
                 // Auto-Trim on import: only the visible box is recorded (the file is never modified).
                 //   rect            = trimmed area inside the original image

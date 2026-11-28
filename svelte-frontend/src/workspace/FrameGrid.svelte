@@ -24,6 +24,14 @@
         });
     }
     $: if(!rangeSelectionMode) rangeStartIdx = null;
+
+    // number every frame inside its animation prefix, in list order (same order the preview and XML use)
+    $: animIdx = (() => {
+        const seen = new Map<string, number>();
+        const out = new Map<string, number>();
+        for(const f of $spriteframes) { const n = (seen.get(f.animationPrefix) || 0) + 1; seen.set(f.animationPrefix, n); out.set(f.sprId, n); }
+        return out;
+    })();
 </script>
 
 <div class="frame-area">
@@ -36,7 +44,7 @@
 
     <div id="sprite-frames" class:range-mode={rangeSelectionMode} class:compact={density === 'compact'}>
         {#each $spriteframes as dat, idx (dat.sprId)}
-            <SpriteFrame {rangeSelectionMode} onRangeClick={() => { onRangeClick(idx); }} bind:frameInfo={dat} />
+            <SpriteFrame {rangeSelectionMode} animIndex={animIdx.get(dat.sprId) || 0} onRangeClick={() => { onRangeClick(idx); }} bind:frameInfo={dat} />
         {/each}
         {#if $spriteframes.length === 0}
             <div id="empty-state">

@@ -125,7 +125,7 @@
             </label>
             <label for="n-trim-chars-xml">
                 <input type="number" name="n-trim-chars-xml" id="n-trim-chars-xml" min="-1" max="10" bind:value={settings.xmlAnimPrefixTrimChars}>
-                Number of digits to trim from the end while importing existing spritesheets
+                Number of digits to trim from the end of frame names when importing (PNG, ZIP and spritesheets; -1 = all)
             </label>
         </fieldset>
         <fieldset>

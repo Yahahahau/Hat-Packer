@@ -92,7 +92,7 @@
     {
         if(canvasElement)
         {
-            await animController.initFrames([ sprframe ]);
+            if(!(await animController.initFrames([ sprframe ]))) return; // a newer row was picked meanwhile
             animController.clearCanvas();
             animController.drawImage(animController.curImgs[0], sprframe, true);
         }

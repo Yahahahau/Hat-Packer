@@ -145,11 +145,14 @@ export class AnimationController {
 
     }
 
-    async _prepFrameImages()
+    // Build the images for `frames` into a local list (never into this.curImgs while loading), so two loads
+    // that overlap (fast prefix switching, live reload) can never mix frames and images of different prefixes.
+    async _prepFrameImages(frames: SpriteFrameData[]): Promise<HTMLImageElement[]>
     {
         // avoid repeatedly making html Image elements from big spritesheet images. cache them here instead
         const imgCache: Map<string, HTMLImageElement> = new Map();
-        for (const frame of this.curFrames)
+        const imgs: HTMLImageElement[] = [];
+        for (const frame of frames)
         {
             let curimg = null;
             if(frame.type === 'spritesheet_frame')
@@ -169,18 +172,22 @@ export class AnimationController {
             {
                 curimg = await makeImage(frame);
             }
-
-            this.curImgs.push(curimg);
+            imgs.push(curimg);
         }
+        return imgs;
     }
 
-    async initFrames(frames: SpriteFrameData[])
+    private loadGen = 0;
+    /** Loads frames + images together. Returns false when a newer load started meanwhile (nothing was changed). */
+    async initFrames(frames: SpriteFrameData[]): Promise<boolean>
     {
-        // console.log("Playing animation....")
+        const gen = ++this.loadGen;
+        const imgs = await this._prepFrameImages(frames);
+        if(gen !== this.loadGen) return false;
         this.curFrames = frames;
+        this.curImgs = imgs;
         this.curFrameIndex = 0;
-        this.curImgs = [];
-        await this._prepFrameImages();
+        return true;
     }
 
     play()
