@@ -152,6 +152,11 @@ But for developers, you need the [Rust](https://www.rust-lang.org/tools/install)
 ### v1.6.1
 - Checkbox resting states are now plain still images from the atlas (checked = last "turn on" frame, unchecked = "turn off idle", white or black by theme). They stay until the next click; the sprite strip is only used while the transition plays.
 
+## v3.2.0 - New icon set (Solar Linear, via SVG Repo)
+- Every icon in the app was replaced by **Solar Linear** icons from SVG Repo: one collection, one 1.5px line style (41 icons). Colours follow the theme.
+- Zoom buttons in the Preview now use magnifier zoom in / zoom out icons.
+- Credit: Settings (About) shows "Icons: Solar Icons (CC BY 4.0) · Icons from SVG Repo". The full list of icons and their SVG Repo ids is in [`ICONS.md`](ICONS.md).
+
 ## v3.1.0 - Preview redesign, clean workspace, light mode, IBM Plex
 - **Preview scales to fit**: the animation is drawn as large as the area allows, centred, always at its own aspect ratio (no stretching). It refits when the window, panel or device rotation changes. Display only: pixels, sheet layout and XML are never changed (export data checked identical before / after zooming).
 - **Sharp**: the canvas is drawn at the screen's real pixel density (Retina / iPad). *Smooth scaling* (Controls) can be switched off for hard pixel-art edges.
@@ -227,3 +232,7 @@ Phone layout (width < 640 px, or a phone held sideways: height <= 480 px) was re
 - Fixed: Escape / Tab did not work while a row of the XML Inspector table had focus.
 - Motion tokens (`--ease-std`, `--ease-in`, `--ease-out`, `--dur-*`) used by buttons, modals, menus, tabs and status messages; status messages slide/fade in and out; checkbox animation is faster. All respect `prefers-reduced-motion`.
 - Slightly smaller type scale on desktop/tablet (15px base) and tighter toolbar padding.
+
+## Credits
+- Icons: [Solar Icons](https://www.figma.com/community/file/1166831539721848736) (Solar Linear, CC BY 4.0) - [Icons from SVG Repo](https://www.svgrepo.com). Details in [`ICONS.md`](ICONS.md).
+- Fonts: IBM Plex Sans, IBM Plex Sans Thai, IBM Plex Mono (SIL OFL 1.1).

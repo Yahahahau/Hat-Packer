@@ -139,6 +139,7 @@
         </fieldset>
     </div>
     <p class="about-link">Hat Packer &middot; <a href="https://yahahahau.github.io/Hat-Packer/" target="_blank" rel="noopener">yahahahau.github.io/Hat-Packer</a> &middot; <a href="https://github.com/Yahahahau/Hat-Packer" target="_blank" rel="noopener">GitHub</a></p>
+    <p class="about-link">Icons: <a href="https://www.figma.com/community/file/1166831539721848736" target="_blank" rel="noopener">Solar Icons</a> (CC BY 4.0) &middot; <a href="https://www.svgrepo.com" target="_blank" rel="noopener">Icons from SVG Repo</a></p>
 </Modal>
 
 <style>

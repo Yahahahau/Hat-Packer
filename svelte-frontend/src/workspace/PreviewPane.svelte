@@ -389,9 +389,9 @@
                 </div>
                 <div class="frame-meta stage-ui num" title="Frame size (as written in the XML)">{frameSize}</div>
                 <div class="zoom-bar stage-ui" role="group" aria-label="Zoom">
-                    <button type="button" class="btn-flat zb" aria-label="Zoom out" title="Zoom out (-)" disabled={zoom <= ZMIN} on:click={zoomOut}><Icon name="minus" size={16} /></button>
+                    <button type="button" class="btn-flat zb" aria-label="Zoom out" title="Zoom out (-)" disabled={zoom <= ZMIN} on:click={zoomOut}><Icon name="zoom-out" size={18} /></button>
                     <button type="button" class="btn-flat zb pct num" title="Actual size (1)" aria-label={'Zoom ' + zoomPct + '%. Set to 100%'} on:click={actualSize}>{zoomPct}%</button>
-                    <button type="button" class="btn-flat zb" aria-label="Zoom in" title="Zoom in (+)" disabled={zoom >= ZMAX} on:click={zoomIn}><Icon name="plus" size={16} /></button>
+                    <button type="button" class="btn-flat zb" aria-label="Zoom in" title="Zoom in (+)" disabled={zoom >= ZMAX} on:click={zoomIn}><Icon name="zoom-in" size={18} /></button>
                     <span class="zsep" aria-hidden="true"></span>
                     <button type="button" class="btn-flat zb" class:on={zoomMode === 'fit'} aria-pressed={zoomMode === 'fit'} aria-label="Fit to view" title="Fit to view (0)" on:click={fitView}><Icon name="fit" size={16} /></button>
                 </div>
