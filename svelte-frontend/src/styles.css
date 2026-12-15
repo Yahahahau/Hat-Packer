@@ -67,6 +67,12 @@
     --btn-primary-edge: transparent;
     --btn-danger-face: rgba(255, 90, 95, 0.08);
     --btn-danger-edge: rgba(255, 110, 115, 0.45);
+    /* soft vertical shading on buttons: a little light at the top, a little shade at the bottom */
+    --btn-grad: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 55%, rgba(0, 0, 0, 0.12));
+    --btn-grad-primary: linear-gradient(180deg, #ffffff, #d9dae0);
+    --btn-grad-primary-hover: linear-gradient(180deg, #ffffff, #e6e7ec);
+    --btn-grad-danger: linear-gradient(180deg, rgba(255, 120, 125, 0.16), rgba(255, 90, 95, 0.06));
+    --tab-grad: linear-gradient(180deg, #ffffff, #dcdde3);
 
     /* motion tokens: one system for the whole UI (unchanged) */
     --ease-std: cubic-bezier(0.4, 0, 0.2, 1);   /* standard transitions (hover, press, state changes) */
@@ -139,6 +145,11 @@
     --btn-primary-edge: transparent;
     --btn-danger-face: #ffffff;
     --btn-danger-edge: rgba(194, 42, 58, 0.45);
+    --btn-grad: linear-gradient(180deg, #ffffff, #f1f3f6);
+    --btn-grad-primary: linear-gradient(180deg, #3a3e47, #16181d);
+    --btn-grad-primary-hover: linear-gradient(180deg, #474b55, #23262d);
+    --btn-grad-danger: linear-gradient(180deg, #fff6f6, #fde8e9);
+    --tab-grad: linear-gradient(180deg, #3a3e47, #16181d);
 
     color-scheme: light;
 }
@@ -165,6 +176,7 @@ button,
     border: 1px solid var(--btn-edge);
     border-radius: var(--r-ctl);
     background-color: var(--btn-face);
+    background-image: var(--btn-grad);
     color: var(--btn-text);
     font-family: var(--font-ui);
     font-size: 0.86rem;
@@ -286,6 +298,7 @@ dialog::backdrop {
 .btn-primary,
 .modal-footer > button:first-child:not(:last-child) {
     background-color: var(--accent);
+    background-image: var(--btn-grad-primary);
     border-color: var(--accent);
     color: var(--accent-contrast);
 }
@@ -293,6 +306,7 @@ dialog::backdrop {
 .btn-primary:enabled:hover,
 .modal-footer > button:first-child:not(:last-child):enabled:hover {
     background-color: var(--accent-hover);
+    background-image: var(--btn-grad-primary-hover);
 }
 
 /* secondary controls that should stay flat: close icons, menu entries */
@@ -308,6 +322,7 @@ button.btn-flat:disabled,
     transform: none;
     border-color: transparent;
     background-color: transparent;
+    background-image: none;
 }
 
 button.btn-flat:enabled:hover,
@@ -320,6 +335,7 @@ button.btn-flat:enabled:active,
 /* destructive actions (delete) keep a red tint so they never look like a normal button */
 .btn-danger {
     background-color: var(--btn-danger-face);
+    background-image: var(--btn-grad-danger);
     border-color: var(--btn-danger-edge);
     color: var(--danger);
 }
@@ -522,9 +538,10 @@ html[data-layout="desktop"], html[data-layout="tablet"] { font-size: 15px; }
     border-radius: var(--r-ctl);
     background: var(--surface-2);
 }
-.seg > button { border-color: transparent; background: transparent; box-shadow: none; border-radius: 6px; min-height: calc(var(--tap) - 8px); }
+.seg > button { border-color: transparent; background: transparent; background-image: none; box-shadow: none; border-radius: 6px; min-height: calc(var(--tap) - 8px); }
 .seg > button[aria-pressed="true"], .seg > button[aria-selected="true"] {
     background: var(--accent);
+    background-image: var(--btn-grad-primary);
     color: var(--accent-contrast);
 }
 .vsep { width: 1px; align-self: stretch; margin: 6px var(--sp-1); background: var(--border); flex: none; }

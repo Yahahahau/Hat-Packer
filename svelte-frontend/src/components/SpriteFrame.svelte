@@ -168,8 +168,8 @@
     title={frameInfo.animationPrefix}
 >
     <input bind:this={checkEl} class="frame-check" type="checkbox" name="selected-chkbox" id="selected-chkbox" checked={frameInfo.selected} tabindex="-1" />
-    <button type="button" class="frame-delete btn-danger" title="Delete frame" aria-label="Delete frame" on:click|stopPropagation={()=>{ onDelete(frameInfo) }}>
-        <Icon name="trash" size={16} />
+    <button type="button" class="frame-delete" title="Delete frame" aria-label="Delete frame" on:click|stopPropagation={()=>{ onDelete(frameInfo) }}>
+        <Icon name="trash" size={15} />
     </button>
     <div class="frame-preview" style="width: 100%; max-width: {spriteframesize}px; aspect-ratio: 1 / 1;">
         <canvas style="display: {(showImage) ? 'block' : 'none'};" width="{spriteframesize}px" height="{spriteframesize}px" bind:this={frameCanvas}>
@@ -244,22 +244,48 @@
         pointer-events: none;
     }
 
-    .frame-delete {
-        --btn-depth: 3px;
-        --btn-press: 2px;
+    /* delete: a small, calm icon button. Neutral at rest (it no longer shouts in red on every card),
+       red only when you point at it or press it. Soft vertical gradient like the other buttons. */
+    .frame-delete.frame-delete {
         position: absolute;
-        top: 4px;
-        right: 6px;
+        top: 7px;
+        right: 7px;
         z-index: 1;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 36px;
-        min-height: 34px;
-        height: 34px;
+        width: 28px;
+        height: 28px;
+        min-height: 28px;
         padding: 0;
-        border-radius: 10px;
+        border-radius: 7px;
+        border: 1px solid var(--outline);
+        background-color: var(--surface);
+        background-image: var(--btn-grad);
+        color: var(--text-muted);
+        box-shadow: var(--shadow-1);
+        opacity: 0.85;
+        transition:
+            transform var(--dur-press) var(--ease-std),
+            background-color var(--dur-hover) var(--ease-std),
+            color var(--dur-hover) var(--ease-std),
+            border-color var(--dur-hover) var(--ease-std),
+            opacity var(--dur-hover) var(--ease-std);
     }
+    .frame-container:hover .frame-delete { opacity: 1; }
+    .frame-delete.frame-delete:enabled:hover,
+    .frame-delete.frame-delete:focus-visible,
+    .frame-delete.frame-delete:enabled:active {
+        opacity: 1;
+        color: var(--danger);
+        border-color: var(--btn-danger-edge);
+        background-color: var(--btn-danger-face);
+        background-image: var(--btn-grad-danger);
+    }
+    /* touch: a bigger target, same look */
+    :global(html[data-device="phone"]) .frame-delete.frame-delete,
+    :global(html[data-device="tablet"]) .frame-delete.frame-delete,
+    :global(html[data-layout="phone"]) .frame-delete.frame-delete { width: 32px; height: 32px; min-height: 32px; opacity: 1; }
 
     .frame-size {
         width: 100%;

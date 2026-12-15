@@ -188,6 +188,8 @@
 		transform: translateX(var(--ind-x, 0px));
 		border-radius: 6px;
 		background-color: var(--accent);
+		background-image: var(--tab-grad);
+		box-shadow: var(--shadow-1);
 		pointer-events: none;
 	}
 	/* smooth slide to the other tab (position and width tween together) */

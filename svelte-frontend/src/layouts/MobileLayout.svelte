@@ -122,7 +122,7 @@
     }
     #phone-nav button.on :global(svg) { animation: hp-hop 0.55s var(--ease-spring); }
     #phone-nav button.on { color: var(--text); background-color: var(--accent-soft); }
-    #phone-nav .nav-export { background: var(--accent); color: var(--accent-contrast); }
+    #phone-nav .nav-export { background: var(--accent); background-image: var(--btn-grad-primary); color: var(--accent-contrast); }
 
     /* landscape phone: tool rail on the right instead of a bottom bar (keeps the frames tall) */
     :global(html[data-orient="landscape"]) .mobile {

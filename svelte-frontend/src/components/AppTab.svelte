@@ -57,6 +57,7 @@
         position: relative;
         z-index: 1;
         background-color: transparent;
+        background-image: none;
         border-color: transparent;
         box-shadow: none;
         color: var(--text-muted);

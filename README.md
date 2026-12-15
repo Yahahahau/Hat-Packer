@@ -152,6 +152,10 @@ But for developers, you need the [Rust](https://www.rust-lang.org/tools/install)
 ### v1.6.1
 - Checkbox resting states are now plain still images from the atlas (checked = last "turn on" frame, unchecked = "turn off idle", white or black by theme). They stay until the next click; the sprite strip is only used while the transition plays.
 
+## v3.2.2 - Calmer delete button, soft gradients
+- **Delete (trash) on frame cards**: smaller (28 px, 32 px on touch), neutral grey at rest, turns red only on hover / focus / press. No more red button on every card.
+- **Soft gradients**: buttons get a gentle top-to-bottom shading; the primary button (Export, Play), the selected tab and pressed toggles use a darker / lighter gradient; *Delete selected* has a light red gradient. Flat icon buttons, menus and segmented controls stay flat. Motion unchanged.
+
 ## v3.2.1 - Checkbox animation polish
 - The checkbox artwork (sprite strip from the atlas) is unchanged; motion is added around it: the box sinks while pressed, pops with a small overshoot when it turns on, gives a short squeeze when it turns off, and lifts slightly on mouse hover.
 - Many boxes changing together (Select all / None / Range, undo) now play as a quick wave in reading order (22 ms apart, whole wave at most 360 ms) instead of all at the same instant.
