@@ -58,6 +58,7 @@
         z-index: 1;
         background-color: transparent;
         border-color: transparent;
+        box-shadow: none;
         color: var(--text-muted);
         transition: color 380ms cubic-bezier(0.65, 0, 0.35, 1), background-color var(--dur-hover) var(--ease-std), transform var(--dur-press) var(--ease-std);
     }

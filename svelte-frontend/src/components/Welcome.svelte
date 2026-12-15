@@ -1,6 +1,5 @@
 <script lang="ts">
     import Icon from './Icon.svelte';
-    import GeometryArt from './GeometryArt.svelte';
     import { APP_NAME, LOGO_URL } from '../branding';
     import { deviceChoice } from '../device';
     import type { DeviceChoice } from '../device';
@@ -16,7 +15,6 @@
 
 <div id="welcome">
     <div id="welcome-inner">
-        <div class="w-scene"><GeometryArt /></div>
         <header class="w-head">
             <img class="w-logo" src={LOGO_URL} alt="" width="160" height="94" draggable="false" />
             <h1>{APP_NAME}</h1>
@@ -68,8 +66,6 @@
         animation: w-rise 0.3s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
     }
 
-    .w-scene { width: min(300px, 62vw); max-height: 26vh; display: flex; justify-content: center; }
-    .w-scene :global(.art) { max-height: 26vh; }
     .w-logo {
         width: clamp(96px, 28vw, 160px);
         height: auto;

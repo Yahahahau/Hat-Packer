@@ -1,4 +1,4 @@
-<!-- A docked tool window: eyebrow + serif title, collapse and close. Collapsing reuses the existing
+<!-- A docked tool window: title, collapse and close. Collapsing reuses the existing
      Controls collapse motion (same timings / easing as the Preview controls). -->
 <script lang="ts">
     import Icon from '../components/Icon.svelte';
@@ -17,7 +17,6 @@
 <section class="tool-window" class:collapsed class:fill {id} aria-label={title}>
     <header>
         <div class="tw-heading">
-            {#if eyebrow}<span class="eyebrow">{eyebrow}</span>{/if}
             <h3 class="ws-title">{title}</h3>
         </div>
         <slot name="actions" />
@@ -52,7 +51,7 @@
         display: flex;
         align-items: center;
         gap: var(--sp-1);
-        padding: var(--sp-2) var(--sp-1) var(--sp-2) var(--sp-4);
+        padding: 6px var(--sp-1) 6px var(--sp-4);
         border-bottom: var(--line);
         flex: none;
     }

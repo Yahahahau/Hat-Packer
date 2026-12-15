@@ -13,6 +13,13 @@ export class AnimationController {
     animationScale: number;
     isPlaying: boolean;
     onFrame: ((index: number) => void) | null = null;
+    // view placement (canvas pixels). Only the Preview moves it; everything else keeps the old 0,0 origin.
+    originX = 0;
+    originY = 0;
+    // smooth (bilinear) or hard-edged (pixel art) scaling. Display only.
+    smoothing = true;
+    // the frame that is on the canvas right now (redraw after a resize without waiting for the next tick)
+    shownIndex = -1;
 
     constructor(ctx2d: CanvasRenderingContext2D)
     {
@@ -36,6 +43,7 @@ export class AnimationController {
         this.curFrames = [];
         this.curImgs = [];
         this.curFrameIndex = 0;
+        this.shownIndex = -1;
         this.start = null;
         this.prev = null;
         this.ticks = 0;
@@ -56,10 +64,12 @@ export class AnimationController {
             const curFrame = this.curFrames[this.curFrameIndex];
             const img = this.curImgs[this.curFrameIndex];
             if(this.onFrame) this.onFrame(this.curFrameIndex);
+
+            this.shownIndex = this.curFrameIndex;
             this.curFrameIndex = (this.curFrameIndex + 1) % this.curFrames.length;
 
             this.clearCanvas();
-            
+
             this.drawImage(img, curFrame);
             this.ticks = 0;
         }
@@ -80,7 +90,10 @@ export class AnimationController {
         const totalScaleToDrawY = flipFactorY * this.animationScale;
 
         this.context.save();
-        
+        this.context.imageSmoothingEnabled = this.smoothing;
+        if(this.smoothing) this.context.imageSmoothingQuality = 'high';
+
+        if(this.originX || this.originY) this.context.translate(this.originX, this.originY);
         this.context.scale(totalScaleToDrawX, totalScaleToDrawY);
         if(transform.flipX)
         {
@@ -212,8 +225,20 @@ export class AnimationController {
         const n = this.curFrames.length;
         if(n === 0 || this.curImgs.length !== n) return;
         this.curFrameIndex = ((index % n) + n) % n;
+        this.shownIndex = this.curFrameIndex;
         this.clearCanvas();
         this.drawImage(this.curImgs[this.curFrameIndex], this.curFrames[this.curFrameIndex]);
+    }
+
+    // draw the frame that is already on screen again (after the canvas was resized / the view moved),
+    // in the same task, so there is never a blank frame in between. Does not advance playback.
+    redrawShown()
+    {
+        const n = this.curFrames.length;
+        if(n === 0 || this.curImgs.length !== n) return;
+        const i = this.shownIndex >= 0 && this.shownIndex < n ? this.shownIndex : this.curFrameIndex;
+        this.clearCanvas();
+        this.drawImage(this.curImgs[i], this.curFrames[i]);
     }
 
     stopAnimation()

@@ -18,8 +18,8 @@
 	<style>
 		/* Boot screen: shown until the app mounts, so a slow/failed start is never an empty page */
 		#boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-			gap: 14px; padding: 24px; text-align: center; color: #8a8a93; font: 500 15px/1.5 -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif; z-index: 1; }
-		#boot .b-mark { font: 700 22px/1.2 Georgia, 'Libre Baskerville', serif; letter-spacing: -0.01em; opacity: 0.9; }
+			gap: 14px; padding: 24px; text-align: center; color: #8a8a93; font: 500 15px/1.5 -apple-system, BlinkMacSystemFont, 'IBM Plex Sans', system-ui, sans-serif; z-index: 1; }
+		#boot .b-mark { font: 600 20px/1.2 'IBM Plex Sans', system-ui, sans-serif; letter-spacing: -0.01em; opacity: 0.9; }
 		#boot .b-bar { width: 120px; height: 2px; background: currentColor; opacity: 0.25; position: relative; overflow: hidden; border-radius: 2px; }
 		#boot .b-bar::after { content: ''; position: absolute; inset: 0; width: 40%; background: currentColor; animation: b-run 1.1s ease-in-out infinite; }
 		@keyframes b-run { from { transform: translateX(-100%); } to { transform: translateX(260%); } }

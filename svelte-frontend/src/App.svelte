@@ -120,7 +120,8 @@
 		padding: 8px 12px;
 		background-color: var(--surface);
 		border: 1px solid var(--outline);
-		border-radius: 24px;
+		border-radius: var(--r-window);
+		box-shadow: var(--shadow-1);
 	}
 
 	#brand {
@@ -146,9 +147,9 @@
 
 	#title {
 		margin: 0;
-		font-size: 1.05rem;
-		font-weight: 700;
-		letter-spacing: 0.01em;
+		font-size: 1rem;
+		font-weight: 600;
+		letter-spacing: -0.005em;
 	}
 
 	#version {
@@ -173,7 +174,7 @@
 		padding: 4px;
 		background-color: var(--surface-2);
 		border: 1px solid var(--border);
-		border-radius: 999px;
+		border-radius: var(--r-ctl);
 		flex: 0 1 auto;
 		max-width: 520px;
 	}
@@ -185,7 +186,7 @@
 		left: 0;
 		width: var(--ind-w, 0px);
 		transform: translateX(var(--ind-x, 0px));
-		border-radius: 999px;
+		border-radius: 6px;
 		background-color: var(--accent);
 		pointer-events: none;
 	}

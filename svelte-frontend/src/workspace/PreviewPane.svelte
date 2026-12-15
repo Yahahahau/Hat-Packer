@@ -5,6 +5,7 @@
     import type { SpriteFrameData } from "../spriteframedata";
     import { spriteframes } from '../stores'
     import { persisted } from '../persist';
+    import { previewSmooth } from './workspace';
 
     // the preview is live while `active` (dialog open, or the docked window visible)
     export let active = false;
@@ -38,7 +39,7 @@
         let ro: ResizeObserver | null = null;
         if(typeof ResizeObserver !== 'undefined')
         {
-            ro = new ResizeObserver(() => { if(active) { fitCanvasToStage(); redraw(); } });
+            ro = new ResizeObserver(() => { if(active) redraw(); });
             ro.observe(stageElement);
         }
         return () => { ro && ro.disconnect(); };
@@ -55,7 +56,7 @@
         {
             animController.clearCanvas();
             // the dialog has to be laid out before we can measure the stage
-            tick().then(() => requestAnimationFrame(() => { if(!prefixArray.includes(selectedOption)) selectedOption = prefixArray[0]; fitCanvasToStage(); loadPrefix(selectedOption); }));
+            tick().then(() => requestAnimationFrame(() => { if(!prefixArray.includes(selectedOption)) selectedOption = prefixArray[0]; zoomMode = 'fit'; boxPrefix = null; fitCanvasToStage(); loadPrefix(selectedOption); }));
         }
         else
         {
@@ -117,35 +118,181 @@
         }
     }
 
-    // size the drawing buffer to the preview area so the canvas never overflows the dialog
-    // (display only: the real image size and the exported data are never touched)
+    // ---------- view: scale to fit, zoom, pan (display only: pixels, sheet layout and XML are never touched) ----------
+    // `zoom` = screen pixels per sprite pixel. In 'fit' mode it follows the stage size; zoom / pan switch to 'manual'.
+    let zoomMode: 'fit' | 'manual' = 'fit';
+    let zoom = 1;
+    let panX = 0, panY = 0;
+    let cssW = 0, cssH = 0, dpr = 1;
+    // box around every frame of the animation (frame canvas + drawn pixels), so the whole animation stays
+    // centred on one fixed point and nothing jumps between frames
+    let box = { x: 0, y: 0, w: 1, h: 1 };
+    const ZOOMS = [0.05, 0.1, 0.15, 0.25, 0.33, 0.5, 0.67, 0.75, 1, 1.25, 1.5, 2, 3, 4, 5, 6, 8, 10, 12, 16, 24, 32];
+    const ZMIN = 0.05, ZMAX = 32;
+
+    function measureBox(frames: SpriteFrameData[])
+    {
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        for(const f of frames)
+        {
+            const fw = f.frameRect.frameWidth || f.rect.width, fh = f.frameRect.frameHeight || f.rect.height;
+            const dx = -f.frameRect.frameX, dy = -f.frameRect.frameY;
+            const dw = f.transform.newWidth || f.rect.width, dh = f.transform.newHeight || f.rect.height;
+            x0 = Math.min(x0, 0, dx); y0 = Math.min(y0, 0, dy);
+            x1 = Math.max(x1, fw, dx + dw); y1 = Math.max(y1, fh, dy + dh);
+        }
+        if(!isFinite(x0)) return { x: 0, y: 0, w: 1, h: 1 };
+        return { x: x0, y: y0, w: Math.max(1, x1 - x0), h: Math.max(1, y1 - y0) };
+    }
+
+    // room kept free for the chips on top (prefix) and the zoom bar below, so the fitted sprite is never under them
+    function pads()
+    {
+        const roomy = cssH >= 260 && cssW >= 260;
+        return { x: compact ? 14 : 20, top: roomy ? 42 : 12, bottom: roomy ? 50 : 12 };
+    }
+    // centre of the free area (stage pixels)
+    function viewCentre() { const p = pads(); return { x: cssW / 2, y: p.top + (cssH - p.top - p.bottom) / 2 }; }
+
+    function fitZoom()
+    {
+        const p = pads();
+        const k = Math.min((cssW - p.x * 2) / box.w, (cssH - p.top - p.bottom) / box.h);
+        return Math.min(ZMAX, Math.max(ZMIN, isFinite(k) && k > 0 ? k : 1));
+    }
+
+    // match the drawing buffer to the stage in device pixels (sharp on retina screens)
     function fitCanvasToStage()
     {
-        if(canvasElement && stageElement && stageElement.clientWidth > 0 && stageElement.clientHeight > 0)
+        if(!canvasElement || !stageElement) return false;
+        const w = stageElement.clientWidth, h = stageElement.clientHeight;
+        if(w <= 0 || h <= 0) return false;
+        cssW = w; cssH = h;
+        dpr = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
+        const bw = Math.round(w * dpr), bh = Math.round(h * dpr);
+        if(canvasElement.width !== bw) canvasElement.width = bw;
+        if(canvasElement.height !== bh) canvasElement.height = bh;
+        return true;
+    }
+
+    function clampPan()
+    {
+        const mx = (box.w * zoom + cssW) / 2 - 32, my = (box.h * zoom + cssH) / 2 - 32;
+        panX = Math.max(-mx, Math.min(mx, panX));
+        panY = Math.max(-my, Math.min(my, panY));
+    }
+
+    // place the animation and draw the frame that is on screen again (same task: no blank frame, no flicker)
+    function applyView()
+    {
+        if(!animController) return;
+        if(zoomMode === 'fit') { zoom = fitZoom(); panX = 0; panY = 0; }
+        clampPan();
+        const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
+        animController.animationScale = zoom * dpr;
+        const c = viewCentre();
+        animController.originX = Math.round((c.x + panX - cx * zoom) * dpr);
+        animController.originY = Math.round((c.y + panY - cy * zoom) * dpr);
+        animController.smoothing = $previewSmooth;
+        animController.redrawShown();
+    }
+
+    function redraw() { if(fitCanvasToStage()) applyView(); }
+
+    // zoom keeping the point under (ax, ay) (stage pixels) where it is; default = stage centre
+    function zoomTo(z: number, ax = viewCentre().x, ay = viewCentre().y)
+    {
+        z = Math.min(ZMAX, Math.max(ZMIN, z));
+        const k = z / zoom;
+        const c = viewCentre();
+        panX = ax - c.x - (ax - c.x - panX) * k;
+        panY = ay - c.y - (ay - c.y - panY) * k;
+        zoom = z;
+        zoomMode = 'manual';
+        applyView();
+    }
+    function zoomIn() { zoomTo(ZOOMS.find((z) => z > zoom * 1.08) ?? ZMAX); }
+    function zoomOut() { zoomTo([...ZOOMS].reverse().find((z) => z < zoom * 0.93) ?? ZMIN); }
+    function fitView() { zoomMode = 'fit'; applyView(); }
+    function actualSize() { panX = 0; panY = 0; zoom = 1; zoomMode = 'manual'; applyView(); }
+    $: zoomPct = Math.round(zoom * 100);
+    $: applySmooth($previewSmooth);
+    function applySmooth(on: boolean) { if(animController) { animController.smoothing = on; animController.redrawShown(); } }
+
+    // drag to pan, pinch / wheel to zoom, double-click / double-tap to switch Fit <-> 100%
+    const pointers = new Map<number, { x: number, y: number }>();
+    let pinch: { d: number, z: number } | null = null;
+    function local(e: PointerEvent | WheelEvent | MouseEvent)
+    {
+        const r = stageElement.getBoundingClientRect();
+        return { x: e.clientX - r.left, y: e.clientY - r.top };
+    }
+    function onPointerDown(e: PointerEvent)
+    {
+        if(!stripFrames.length || (e.target as HTMLElement).closest('.stage-ui')) return;
+        stageElement.setPointerCapture?.(e.pointerId);
+        pointers.set(e.pointerId, local(e));
+        if(pointers.size === 2)
         {
-            if(canvasElement.width !== stageElement.clientWidth) canvasElement.width = stageElement.clientWidth;
-            if(canvasElement.height !== stageElement.clientHeight) canvasElement.height = stageElement.clientHeight;
+            const [a, b] = [...pointers.values()];
+            pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: zoom };
         }
     }
-
-    // after the buffer was resized the canvas is blank: draw the current frame again
-    function redraw()
+    function onPointerMove(e: PointerEvent)
     {
-        if(animController && !animController.isPlaying && animController.curFrames.length > 0) animController.showFrame(animController.curFrameIndex);
+        const prev = pointers.get(e.pointerId);
+        if(!prev) return;
+        const p = local(e);
+        pointers.set(e.pointerId, p);
+        if(pointers.size >= 2 && pinch)
+        {
+            const [a, b] = [...pointers.values()];
+            const d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+            zoomTo(pinch.z * d / pinch.d, (a.x + b.x) / 2, (a.y + b.y) / 2);
+        }
+        else if(pointers.size === 1)
+        {
+            const dx = p.x - prev.x, dy = p.y - prev.y;
+            if(dx || dy) { panX += dx; panY += dy; zoomMode = 'manual'; applyView(); }
+        }
+    }
+    function onPointerUp(e: PointerEvent)
+    {
+        pointers.delete(e.pointerId);
+        if(pointers.size < 2) pinch = null;
+    }
+    function onWheel(e: WheelEvent)
+    {
+        if(!stripFrames.length) return;
+        const p = local(e);
+        const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+        zoomTo(zoom * Math.exp(-dy * 0.0015), p.x, p.y);
+    }
+    function onDblClick(e: MouseEvent)
+    {
+        if(!stripFrames.length || (e.target as HTMLElement).closest('.stage-ui')) return;
+        if(zoomMode === 'fit') { const p = local(e); zoomTo(Math.max(1, zoom * 2), p.x, p.y); } else fitView();
+    }
+    function onKey(e: KeyboardEvent)
+    {
+        if(!stripFrames.length || e.altKey || e.ctrlKey || e.metaKey) return;
+        const k = e.key;
+        if(k === '+' || k === '=') zoomIn();
+        else if(k === '-' || k === '_') zoomOut();
+        else if(k === '0' || k === 'f' || k === 'F') fitView();
+        else if(k === '1') actualSize();
+        else if(k === ' ' || k === 'k') togglePlay();
+        else if(k === 'ArrowLeft' || k === ',') pickFrame(curIdx - 1);
+        else if(k === 'ArrowRight' || k === '.') pickFrame(curIdx + 1);
+        else return;
+        e.preventDefault();
     }
 
-    // scale so that the biggest frame fits the stage (never enlarges above 100%); preview only
-    function fitScale()
-    {
-        if(!animController || !stageElement || animController.curFrames.length === 0) return;
-        let w = 1, h = 1;
-        for(const f of animController.curFrames) { w = Math.max(w, f.frameRect.frameWidth || f.rect.width); h = Math.max(h, f.frameRect.frameHeight || f.rect.height); }
-        const k = Math.min(1, (stageElement.clientWidth - 16) / w, (stageElement.clientHeight - 16) / h);
-        animController.animationScale = Math.max(0.01, Math.floor(k * 100) / 100);
-        redraw();
-        animController = animController;
-    }
+    // size of the frame on screen (original frame size, as in the XML)
+    $: curFrame = stripFrames[curIdx] || null;
+    $: frameSize = curFrame ? `${curFrame.frameRect.frameWidth || curFrame.rect.width} \u00d7 ${curFrame.frameRect.frameHeight || curFrame.rect.height}` : '';
 
+    let boxPrefix: string | null = null;
     async function loadPrefix(prefix: string)
     {
         if(!animController) return;
@@ -160,8 +307,12 @@
             // a newer load (another prefix) won the race: leave everything to it
             if(!(await animController.initFrames(frames))) return;
             stripFrames = frames; // after the images are loaded, so the thumbnails can be drawn
-            fitScale();
+            const newBox = measureBox(frames);
+            // a different animation starts fitted; a live edit of the same one keeps the user's zoom
+            if(prefix !== boxPrefix) zoomMode = 'fit';
+            box = newBox; boxPrefix = prefix;
             animController.showFrame(0);
+            redraw();
         }
         animController = animController;
     }
@@ -223,10 +374,28 @@
 </script>
 
 <div class="anim-layout" class:compact>
-        <div class="stage" bind:this={stageElement}>
+        <!-- svelte-ignore a11y-no-noninteractive-tabindex -->
+        <div class="stage" class:pannable={stripFrames.length > 0} class:loading={loadedPrefix !== null && !stripFrames.length} bind:this={stageElement} tabindex="0" role="img"
+             aria-label={loadedPrefix ? 'Animation preview: ' + loadedPrefix : 'Animation preview'}
+             on:pointerdown={onPointerDown} on:pointermove={onPointerMove} on:pointerup={onPointerUp} on:pointercancel={onPointerUp}
+             on:wheel|preventDefault|nonpassive={onWheel} on:dblclick={onDblClick} on:keydown={onKey}>
             <canvas bind:this={canvasElement}></canvas>
-            <!-- which animation prefix is on screen: always visible, also when Controls is collapsed -->
-            {#if loadedPrefix !== null && stripFrames.length}<span class="now-prefix" title={'Playing prefix: ' + loadedPrefix}>{loadedPrefix} <span class="np-n">{stripFrames.length}f</span></span>{/if}
+            {#if loadedPrefix !== null && stripFrames.length}
+                <!-- which animation is on screen and whether it plays: visible also when Controls is collapsed -->
+                <div class="now-prefix stage-ui" title={'Animation prefix: ' + loadedPrefix}>
+                    <span class="play-dot" class:live={animController?.isPlaying} aria-hidden="true"></span>
+                    <span class="np-name">{loadedPrefix}</span>
+                    <span class="np-n">{stripFrames.length}f</span>
+                </div>
+                <div class="frame-meta stage-ui num" title="Frame size (as written in the XML)">{frameSize}</div>
+                <div class="zoom-bar stage-ui" role="group" aria-label="Zoom">
+                    <button type="button" class="btn-flat zb" aria-label="Zoom out" title="Zoom out (-)" disabled={zoom <= ZMIN} on:click={zoomOut}><Icon name="minus" size={16} /></button>
+                    <button type="button" class="btn-flat zb pct num" title="Actual size (1)" aria-label={'Zoom ' + zoomPct + '%. Set to 100%'} on:click={actualSize}>{zoomPct}%</button>
+                    <button type="button" class="btn-flat zb" aria-label="Zoom in" title="Zoom in (+)" disabled={zoom >= ZMAX} on:click={zoomIn}><Icon name="plus" size={16} /></button>
+                    <span class="zsep" aria-hidden="true"></span>
+                    <button type="button" class="btn-flat zb" class:on={zoomMode === 'fit'} aria-pressed={zoomMode === 'fit'} aria-label="Fit to view" title="Fit to view (0)" on:click={fitView}><Icon name="fit" size={16} /></button>
+                </div>
+            {/if}
         </div>
 
         <!-- frame strip: swipe sideways, tap a frame to look at it -->
@@ -242,11 +411,11 @@
         <div class="transport">
             <button type="button" aria-label="Previous frame" disabled={stripFrames.length < 2} on:click={() => pickFrame(curIdx - 1)}><Icon name="chevron-left" /></button>
             <button class="btn-primary play-btn" disabled={stripFrames.length < 1} on:click={togglePlay}>
-                <Icon name={(animController?.isPlaying) ? 'stop' : 'play'} />
+                <Icon name={(animController?.isPlaying) ? 'pause' : 'play'} />
                 { (animController?.isPlaying) ? 'Pause' : 'Play' }
             </button>
             <button type="button" aria-label="Next frame" disabled={stripFrames.length < 2} on:click={() => pickFrame(curIdx + 1)}><Icon name="chevron-right" /></button>
-            <span class="pos">{stripFrames.length ? curIdx + 1 : 0} / {stripFrames.length}</span>
+            <span class="pos num">{stripFrames.length ? curIdx + 1 : 0} / {stripFrames.length}</span>
             <button type="button" class="ctl-toggle" aria-expanded={$controlsOpen} aria-controls="{idp}anim-controls" on:click={() => controlsOpen.update((v) => !v)}>
                 <Icon name={$controlsOpen ? 'chevron-down' : 'chevron-up'} /> <span>Controls</span>
             </button>
@@ -255,7 +424,7 @@
         <div class="ctl-wrap" class:open={$controlsOpen} aria-hidden={!$controlsOpen}>
         <div id="{idp}anim-controls" class="anim-view-container">
             <label class="field grow" for="{idp}anim-prefix">
-                <span>Animation Prefix</span>
+                <span>Animation prefix</span>
                 <select name="anim-prefix" id="{idp}anim-prefix" bind:value={selectedOption}>
                     {#each prefixArray as prefix (prefix)}
                         <option value="{prefix}">{prefix}</option>
@@ -267,11 +436,10 @@
                     <span>FPS</span>
                     <input type="number" name="fps" id="{idp}fps" min="1" max="120" bind:value={animController.fps} />
                 </label>
-                <label class="field" for="{idp}anim-scale">
-                    <span>Preview scale</span>
-                    <input type="number" name="anim-scale" id="{idp}anim-scale" min="0.01" max="4" bind:value={animController.animationScale} step="0.01" on:change={redraw} />
+                <label class="check" for="{idp}smooth" title="Off: hard pixel edges (pixel art). Display only.">
+                    <input type="checkbox" id="{idp}smooth" bind:checked={$previewSmooth} />
+                    <span>Smooth scaling</span>
                 </label>
-                <button type="button" on:click={fitScale}>Fit</button>
             {/if}
         </div>
         </div>
@@ -311,8 +479,9 @@
     }
 
     .field input {
-        width: 110px;
+        width: 96px;
     }
+    .check { display: inline-flex; align-items: center; gap: 8px; min-height: var(--tap); font-size: var(--fs-body); color: var(--text); cursor: pointer; }
 
     .play-btn {
         display: inline-flex;
@@ -320,26 +489,77 @@
         gap: 8px;
     }
 
+    /* the stage: the biggest area of the preview. Checkerboard is quiet so the sprite reads first. */
     .stage {
         position: relative;
         flex: 1 1 auto;
-        min-height: 120px;
+        min-height: 160px;
         overflow: hidden;
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
+        border: var(--line);
+        border-radius: var(--r-inner);
         background-color: var(--checker-a);
         background-image:
             linear-gradient(45deg, var(--checker-b) 25%, transparent 25%, transparent 75%, var(--checker-b) 75%),
             linear-gradient(45deg, var(--checker-b) 25%, transparent 25%, transparent 75%, var(--checker-b) 75%);
-        background-size: 20px 20px;
-        background-position: 0 0, 10px 10px;
+        background-size: 16px 16px;
+        background-position: 0 0, 8px 8px;
+        touch-action: none;           /* drag pans and pinch zooms the preview, not the page */
+        outline: none;
     }
+    .stage:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+    .stage.pannable { cursor: grab; }
+    .stage.pannable:active { cursor: grabbing; }
 
     .stage canvas {
         position: absolute;
         inset: 0;
+        width: 100%;
+        height: 100%;
         display: block;
     }
+
+    /* overlays on the stage: small, quiet, out of the sprite's way */
+    .stage-ui {
+        position: absolute;
+        z-index: 1;
+        background: var(--overlay-bg);
+        border: var(--line);
+        border-radius: var(--r-chip);
+        box-shadow: var(--shadow-1);
+    }
+    .zoom-bar {
+        right: 8px;
+        bottom: 8px;
+        display: flex;
+        align-items: center;
+        padding: 2px;
+        gap: 0;
+    }
+    .zb.zb {
+        min-height: 30px;
+        min-width: 30px;
+        padding: 0 6px;
+        border-radius: 6px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--text);
+        font-size: var(--fs-mono);
+        font-weight: 500;
+    }
+    .zb.pct { min-width: 54px; }
+    .zb.on { background: var(--accent-soft); }
+    .zsep { width: 1px; height: 18px; background: var(--border); margin: 0 2px; }
+    .frame-meta {
+        left: 8px;
+        bottom: 8px;
+        padding: 3px 8px;
+        font-size: var(--fs-mono);
+        color: var(--text-muted);
+        pointer-events: none;
+        white-space: nowrap;
+    }
+    :global(html[data-layout="phone"]) .zb.zb, :global(html[data-device="tablet"]) .zb.zb { min-height: 38px; min-width: 38px; }
 
     .strip {
         flex: none;
@@ -404,32 +624,43 @@
     @media (prefers-reduced-motion: reduce) { .ctl-wrap, .ctl-wrap.open { transition: none; } }
     /* docked windows: shorter strip, smaller transport */
     .anim-layout.compact { gap: var(--sp-2); }
-    .compact .strip { min-height: 58px; padding-bottom: 4px; }
-    .compact .strip-item { width: 52px; height: 52px; }
-    .compact .strip-item canvas { max-height: 32px; }
+    .compact .strip { min-height: 50px; padding-bottom: 2px; }
+    .compact .strip-item { width: 46px; height: 46px; padding: 2px; }
+    .compact .strip-item canvas { max-height: 28px; }
+    .compact .strip-item span { font-size: 0.62rem; }
+    /* docked: the controls are one compact row (labels beside the fields) so the stage keeps its height */
+    .compact .anim-view-container { gap: 6px 12px; align-items: center; }
+    .compact .field { flex-direction: row; align-items: center; gap: 6px; }
+    .compact .field.grow { flex: 1 1 160px; }
+    .compact .field.grow select { flex: 1 1 auto; min-width: 0; }
+    .compact .field input { width: 64px; }
     .compact .transport .play-btn { min-width: 0; }
     .compact .ctl-wrap { margin-top: -8px; }
     .compact .ctl-wrap.open { margin-top: 0; }
-    .compact .stage { min-height: 110px; }
+    .compact .stage { min-height: 140px; }
     /* which prefix is on screen, always visible (also when Controls is collapsed) */
     .now-prefix {
-        position: absolute;
         top: 8px;
         left: 8px;
         max-width: calc(100% - 16px);
-        background: var(--surface);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
         pointer-events: none;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        padding: 2px 10px;
-        border: var(--line);
-        border-radius: var(--r-pill);
+        padding: 3px 9px;
         font-family: var(--font-mono);
         font-size: var(--fs-mono);
         color: var(--text);
+        white-space: nowrap;
     }
+    .np-name { overflow: hidden; text-overflow: ellipsis; }
     .np-n { color: var(--text-muted); }
+    .play-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-muted); flex: none; }
+    .play-dot.live { background: var(--success); }
     .compact .transport { flex-wrap: wrap; row-gap: 6px; }
+    :global(html[data-layout="phone"]) .transport { gap: 6px; }
+    :global(html[data-layout="phone"]) .transport .play-btn { min-width: 92px; padding: 0 12px; }
+    :global(html[data-layout="phone"]) .transport > button:not(.play-btn):not(.ctl-toggle) { width: 40px; }
+    :global(html[data-layout="phone"]) .ctl-toggle { padding: 0 10px; }
     .transport > button:not(.play-btn):not(.ctl-toggle) { flex: none; }
 </style>

@@ -1,77 +1,74 @@
 /* ---------- Design tokens ---------- */
-/* "Monochrome Editorial": near-black cards, white pills, serif headlines, geometric black/white art.
-   Dark is the reference look and the default; light is the same design inverted. */
+/* "Workbench": a calm, neutral software UI. Flat surfaces separated by hairlines and small elevation steps,
+   one monochrome accent, small radii, IBM Plex for text (Latin + Thai) and numbers.
+   Dark and light are designed separately (own surfaces, borders, shadows, checkerboard), not inverted. */
 :root {
-    --bg: #17171a;
-    --bg-image:
-        radial-gradient(1000px 600px at 0% -10%, rgba(255, 255, 255, 0.05), transparent 70%),
-        radial-gradient(1px 1px at 12% 22%, rgba(255, 255, 255, 0.35) 50%, transparent 51%),
-        radial-gradient(1px 1px at 68% 14%, rgba(255, 255, 255, 0.25) 50%, transparent 51%),
-        radial-gradient(1px 1px at 86% 61%, rgba(255, 255, 255, 0.3) 50%, transparent 51%),
-        radial-gradient(1px 1px at 31% 78%, rgba(255, 255, 255, 0.25) 50%, transparent 51%),
-        radial-gradient(1px 1px at 52% 92%, rgba(255, 255, 255, 0.3) 50%, transparent 51%);
-    --surface: #1f1f23;
-    --surface-2: #27272c;
-    --surface-3: #303036;
-    --border: #35353b;
-    --border-strong: #5a5a63;
-    --outline: #35353b;     /* hairline around cards, header, sheets */
+    --bg: #131417;
+    --bg-image: none;
+    --surface: #1a1b1f;       /* windows, cards, header */
+    --surface-2: #212227;     /* inputs, raised rows */
+    --surface-3: #2a2c32;     /* selected */
+    --border: #2d2f35;
+    --border-strong: #4a4d56;
+    --border-input: #383a41;
+    --outline: #2a2c31;       /* hairline around windows */
 
-    --text: #f4f4f5;
-    --text-muted: #8f8f98;
+    --text: #ececef;
+    --text-muted: #9b9ea7;
 
-    --accent: #f4f4f5;      /* the white pill */
+    --accent: #ececef;        /* primary action: light on dark */
     --accent-hover: #ffffff;
-    --accent-soft: rgba(255, 255, 255, 0.1);
-    --accent-contrast: #141416;
-    --accent-text: #f4f4f5;
-    --mark: #ff5a5f;        /* the single red detail of the reference (badges, progress) */
+    --accent-soft: rgba(236, 236, 239, 0.08);
+    --accent-contrast: #131417;
+    --accent-text: #ececef;
+    --mark: #ff5a5f;          /* the single red detail (badges, progress) */
 
-    --danger: #ff6b70;
-    --danger-soft: rgba(255, 90, 95, 0.14);
-    --success: #5fd39b;
+    --danger: #ff7a7f;
+    --danger-soft: rgba(255, 90, 95, 0.12);
+    --success: #4fcb8d;
 
-    --shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
-    --checker-a: #222226;
-    --checker-b: #2b2b30;
-
+    --shadow: 0 12px 32px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3);
+    --backdrop: rgba(6, 7, 9, 0.62);
+    --checker-a: #1c1d21;
+    --checker-b: #232429;
+    --overlay-bg: rgba(26, 27, 31, 0.92);   /* small chips on top of the preview */
 
     /* ---- design system (shared by every layout and component) ---- */
     /* spacing scale */
     --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
-    /* radii: pills for actions, cards for page surfaces, windows for tool windows / dialogs, chips inside them */
-    --r-pill: 999px; --r-card: 22px; --r-window: 14px; --r-inner: 10px; --r-chip: 8px;
-    /* surface levels: 0 page, 1 card, 2 raised / input, 3 selected */
+    /* radii: small and consistent. controls 8, windows 10, cards 12, chips 6 (pill only for tiny badges) */
+    --r-pill: 999px; --r-ctl: 8px; --r-card: 12px; --r-window: 10px; --r-inner: 8px; --r-chip: 6px;
     --line: 1px solid var(--outline);
-    --shadow-1: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.25);
     --shadow-2: var(--shadow);
     /* type roles */
-    --fs-display: 1.5rem;   /* workspace titles (serif) */
-    --fs-title: 1.05rem;    /* window / section titles (serif) */
+    --fs-display: 1.35rem;  /* workspace titles */
+    --fs-title: 1rem;       /* window / section titles */
     --fs-body: 0.9rem;      /* descriptions, values */
     --fs-ctl: 0.86rem;      /* buttons, nav */
-    --fs-label: 0.68rem;    /* eyebrow labels: small caps, tracked */
-    --fs-mono: 0.82rem;     /* XML and numbers */
-    --ls-label: 0.12em;
+    --fs-label: 0.7rem;     /* eyebrow labels: small caps, tracked */
+    --fs-mono: 0.8rem;      /* XML and numbers */
+    --ls-label: 0.08em;
 
-    /* type: serif headlines + clean sans for everything else + mono for XML and numbers */
-    --font-serif: "Libre Baskerville", "Source Serif 4", Georgia, "Times New Roman", "Noto Serif Thai", serif;
-    --font-ui: "Inter", "Noto Sans Thai", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    /* type: one family. Plex Sans (Latin) + Plex Sans Thai, Plex Mono for XML and numbers.
+       --font-serif is kept as a name (headings use it) but is the same sans family now. */
+    --font-ui: "IBM Plex Sans", "IBM Plex Sans Thai", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+    --font-serif: var(--font-ui);
     --font-read: var(--font-ui);
-    --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
 
-    /* flat pill buttons (the old 3D depth is gone; the variables stay so nothing else breaks) */
+    /* buttons (flat; the depth variables stay so nothing else breaks) */
     --btn-depth: 0px;
     --btn-press: 1px;
-    --btn-face: transparent;
-    --btn-face-hover: rgba(255, 255, 255, 0.1);
-    --btn-edge: #6e6e78;
+    --btn-face: var(--surface-2);
+    --btn-face-hover: #282a30;
+    --btn-edge: #3a3c43;
     --btn-text: var(--text);
     --btn-primary-edge: transparent;
-    --btn-danger-face: rgba(255, 90, 95, 0.1);
-    --btn-danger-edge: rgba(255, 90, 95, 0.55);
+    --btn-danger-face: rgba(255, 90, 95, 0.08);
+    --btn-danger-edge: rgba(255, 110, 115, 0.45);
 
-    /* motion tokens: one system for the whole UI */
+    /* motion tokens: one system for the whole UI (unchanged) */
     --ease-std: cubic-bezier(0.4, 0, 0.2, 1);   /* standard transitions (hover, press, state changes) */
     --ease-in: cubic-bezier(0, 0, 0.2, 1);      /* element entering: fast start, soft landing */
     --ease-out: cubic-bezier(0.4, 0, 1, 1);     /* element leaving: soft start, quick exit */
@@ -95,48 +92,53 @@
     --modal-lg-h: 820px;
     --modal-gutter: 10px;
 
-    --radius: 20px;
-    --radius-sm: 12px;
+    --radius: 10px;
+    --radius-sm: 8px;
     --tap: 34px; /* compact size for mouse; touch devices get 44px below */
 
     color-scheme: dark;
 }
 
-/* light = the same design inverted: paper, black pills */
+/* Light: its own palette. Soft grey page (not glaring white), white windows lifted by a border AND a fine
+   shadow, inputs on a tinted field with a visible border, dark text with real contrast, a quiet checkerboard. */
 :root.light-mode, .light-mode {
-    --bg: #efeff1;
-    --bg-image:
-        radial-gradient(1000px 600px at 0% -10%, rgba(255, 255, 255, 0.9), transparent 70%);
+    --bg: #eceef2;
+    --bg-image: none;
     --surface: #ffffff;
-    --surface-2: #f6f6f7;
-    --surface-3: #ebebee;
-    --border: #dcdce0;
-    --border-strong: #9a9aa3;
-    --outline: #dcdce0;
+    --surface-2: #f5f6f8;
+    --surface-3: #e7eaef;
+    --border: #d9dde3;
+    --border-strong: #8d949f;
+    --border-input: #c3c8d0;
+    --outline: #d6dae0;
 
-    --text: #141416;
-    --text-muted: #6a6a74;
+    --text: #15171c;
+    --text-muted: #555b66;
 
-    --accent: #141416;
-    --accent-hover: #2c2c31;
-    --accent-soft: rgba(20, 20, 22, 0.08);
+    --accent: #1b1d22;
+    --accent-hover: #33363e;
+    --accent-soft: rgba(27, 29, 34, 0.07);
     --accent-contrast: #ffffff;
-    --accent-text: #141416;
+    --accent-text: #15171c;
+    --mark: #e5484d;
 
-    --danger: #c2283a;
-    --danger-soft: rgba(194, 40, 58, 0.08);
-    --success: #17814f;
+    --danger: #c22a3a;
+    --danger-soft: rgba(194, 42, 58, 0.08);
+    --success: #1a8a55;
 
-    --shadow: 0 18px 40px rgba(20, 20, 30, 0.14);
+    --shadow: 0 12px 32px rgba(17, 24, 39, 0.12), 0 2px 6px rgba(17, 24, 39, 0.06);
+    --shadow-1: 0 1px 2px rgba(17, 24, 39, 0.06);
+    --backdrop: rgba(28, 32, 40, 0.32);
+    --checker-a: #ffffff;
+    --checker-b: #eff1f4;
+    --overlay-bg: rgba(255, 255, 255, 0.94);
 
-    --btn-face: transparent;
-    --btn-face-hover: rgba(20, 20, 22, 0.07);
-    --btn-edge: #55555e;
+    --btn-face: #ffffff;
+    --btn-face-hover: #f2f4f7;
+    --btn-edge: #c9ced6;
     --btn-primary-edge: transparent;
-    --btn-danger-face: rgba(194, 40, 58, 0.07);
-    --btn-danger-edge: rgba(194, 40, 58, 0.5);
-    --checker-a: #f1f1f3;
-    --checker-b: #e6e6ea;
+    --btn-danger-face: #ffffff;
+    --btn-danger-edge: rgba(194, 42, 58, 0.45);
 
     color-scheme: light;
 }
@@ -152,24 +154,23 @@ body {
     color: var(--text);
 }
 
-/* ---------- Form controls ---------- */
-/* ---------- Buttons: flat pills ----------
-   Outlined pill by default, filled white (dark in light mode) pill for the primary action.
-   Timings and easing are the existing motion tokens; the press is a small scale instead of a sink. */
+/* ---------- Buttons ----------
+   Bordered button on a raised face; the primary action is filled with the accent.
+   Timings, easing and the press scale are unchanged. */
 button,
 .chip,
 #theme-toggle {
     min-height: var(--tap);
-    padding: 0 16px;
-    border: 1.5px solid var(--btn-edge);
-    border-radius: 999px;
+    padding: 0 14px;
+    border: 1px solid var(--btn-edge);
+    border-radius: var(--r-ctl);
     background-color: var(--btn-face);
     color: var(--btn-text);
     font-family: var(--font-ui);
     font-size: 0.86rem;
-    font-weight: 600;
-    letter-spacing: 0.01em;
-    box-shadow: none;
+    font-weight: 500;
+    letter-spacing: 0;
+    box-shadow: var(--shadow-1);
     cursor: pointer;
     user-select: none;
     -webkit-user-select: none;
@@ -214,12 +215,14 @@ input[type="text"],
 input[type="number"],
 select {
     min-height: var(--tap);
-    padding: 0 12px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    padding: 0 10px;
+    border: 1px solid var(--border-input);
+    border-radius: var(--r-ctl);
     background-color: var(--surface-2);
     color: var(--text);
 }
+.light-mode input[type="text"], .light-mode input[type="number"], .light-mode select { background-color: #ffffff; }
+input::placeholder { color: var(--text-muted); opacity: 0.8; }
 
 input[type="text"]:focus,
 input[type="number"]:focus,
@@ -246,7 +249,7 @@ progress {
 
 fieldset {
     border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border-radius: var(--r-window);
     background-color: var(--surface-2);
     padding: 12px 14px;
     margin: 0;
@@ -256,15 +259,16 @@ legend {
     padding: 0 6px;
     font-weight: 600;
     color: var(--text-muted);
-    font-size: 0.85rem;
+    font-size: 0.78rem;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.06em;
 }
 
 code {
     background-color: var(--surface-3);
     padding: 1px 5px;
     border-radius: 4px;
+    font-size: 0.92em;
 }
 
 /* ---------- Shared bits ---------- */
@@ -276,7 +280,7 @@ dialog {
 }
 
 dialog::backdrop {
-    background: rgba(5, 8, 14, 0.6);
+    background: var(--backdrop);
 }
 
 .btn-primary,
@@ -324,16 +328,16 @@ button.btn-flat:enabled:active,
     background-color: var(--danger-soft);
 }
 
-/* type hierarchy: serif headlines, small muted sans labels, mono for XML and numbers */
+/* type hierarchy: semibold sans headings, small muted labels, mono for XML and numbers */
 h1, h2, h3, h4 {
-    font-family: var(--font-serif);
-    font-weight: 700;
-    letter-spacing: 0;
+    font-family: var(--font-ui);
+    font-weight: 600;
+    letter-spacing: -0.005em;
     line-height: 1.25;
 }
 legend, .xmlview-input, .scale-field, .field > span, #character-name-control > label {
     font-family: var(--font-ui);
-    letter-spacing: 0.04em;
+    letter-spacing: 0.01em;
 }
 code, textarea, dialog table input, input[type="number"], .xml-mono {
     font-family: var(--font-mono);
@@ -439,7 +443,6 @@ html[data-layout="phone"][data-orient="landscape"] #app-shell .app-tab { min-hei
 
 /* frames get the room */
 html[data-layout="phone"] #empty-state { padding: 20px 12px; }
-html[data-layout="phone"] #empty-state svg { width: 30px; height: 30px; }
 html[data-layout="phone"] #empty-state p { font-size: 0.85rem; }
 
 
@@ -495,10 +498,10 @@ html[data-layout="desktop"], html[data-layout="tablet"] { font-size: 15px; }
 }
 .ws-title {
     margin: 0;
-    font-family: var(--font-serif);
+    font-family: var(--font-ui);
     font-size: var(--fs-title);
-    font-weight: 700;
-    line-height: 1.2;
+    font-weight: 600;
+    line-height: 1.25;
     color: var(--text);
 }
 .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
@@ -516,10 +519,10 @@ html[data-layout="desktop"], html[data-layout="tablet"] { font-size: 15px; }
     padding: 3px;
     gap: 2px;
     border: var(--line);
-    border-radius: var(--r-pill);
+    border-radius: var(--r-ctl);
     background: var(--surface-2);
 }
-.seg > button { border-color: transparent; min-height: calc(var(--tap) - 8px); }
+.seg > button { border-color: transparent; background: transparent; box-shadow: none; border-radius: 6px; min-height: calc(var(--tap) - 8px); }
 .seg > button[aria-pressed="true"], .seg > button[aria-selected="true"] {
     background: var(--accent);
     color: var(--accent-contrast);

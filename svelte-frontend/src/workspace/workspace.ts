@@ -46,4 +46,8 @@ export const wsApi = writable<WsApi>({
 // PC: docked tool windows beside the frames
 export const pcWindows = persisted('pc.windows', { preview: true, inspector: true, previewCollapsed: false, inspectorCollapsed: false });
 // Tablet: one side (landscape) / bottom (portrait) panel with tabs
-export const tabletPanel = persisted<{ open: boolean; tab: 'preview' | 'selection' }>('tablet.panel', { open: true, tab: 'preview' });
+export const tabletPanel = persisted<{ open: boolean; tab: 'preview' | 'selection'; large?: boolean }>('tablet.panel', { open: true, tab: 'preview', large: false });
+// PC: width of the docked tool windows (dragged with the splitter); null = default
+export const pcDockWidth = persisted<number | null>('pc.dockWidth', null);
+// Preview: smooth (bilinear) or hard-edged (pixel art) scaling. Display only, shared by every preview.
+export const previewSmooth = persisted<boolean>('preview.smooth', true);

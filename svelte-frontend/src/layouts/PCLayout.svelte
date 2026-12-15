@@ -7,8 +7,9 @@
     import FrameGrid from '../workspace/FrameGrid.svelte';
     import ToolWindow from '../workspace/ToolWindow.svelte';
     import PreviewPane from '../workspace/PreviewPane.svelte';
+    import PreviewEmpty from '../workspace/PreviewEmpty.svelte';
     import SelectionPanel from '../workspace/SelectionPanel.svelte';
-    import { wsApi, pcWindows } from '../workspace/workspace';
+    import { wsApi, pcWindows, pcDockWidth } from '../workspace/workspace';
     import { historyState } from '../history';
 
     export let rangeSelectionMode = false;
@@ -16,9 +17,32 @@
     $: api = $wsApi;
     $: dockOpen = $pcWindows.preview || $pcWindows.inspector;
     function toggle(k: 'preview' | 'inspector') { pcWindows.update((w) => ({ ...w, [k]: !w[k] })); }
+
+    // splitter between the frames and the docked windows: drag (or arrow keys) to give the Preview more room.
+    // Double-click switches between the default width and a wide preview. The width is remembered.
+    let root: HTMLDivElement;
+    const DOCK_MIN = 300;
+    function dockMax() { return root ? Math.max(DOCK_MIN, root.clientWidth - 360) : 900; }
+    function setDock(w: number | null) { pcDockWidth.set(w === null ? null : Math.round(Math.min(dockMax(), Math.max(DOCK_MIN, w)))); }
+    let dragging = false;
+    function splitDown(e: PointerEvent) { dragging = true; (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); e.preventDefault(); }
+    function splitMove(e: PointerEvent) { if(!dragging) return; const r = root.getBoundingClientRect(); setDock(r.right - e.clientX - 6); }
+    function splitUp() { dragging = false; }
+    function splitKey(e: KeyboardEvent)
+    {
+        const cur = $pcDockWidth ?? dockEl?.clientWidth ?? 340;
+        if(e.key === 'ArrowLeft') setDock(cur + 24);
+        else if(e.key === 'ArrowRight') setDock(cur - 24);
+        else if(e.key === 'Home') setDock(null);
+        else return;
+        e.preventDefault();
+    }
+    function splitReset() { setDock($pcDockWidth === null ? root.clientWidth * 0.55 : null); }
+    let dockEl: HTMLElement;
+    $: dockStyle = $pcDockWidth ? `--dock-w: ${$pcDockWidth}px` : '';
 </script>
 
-<div class="pc" class:no-dock={!dockOpen}>
+<div class="pc" class:no-dock={!dockOpen} class:dragging bind:this={root} style={dockStyle}>
     <div class="toolbar ws-card" role="toolbar" aria-label="Workspace">
         <div class="tb-group">
             <div class="tb-title">
@@ -55,14 +79,19 @@
     </main>
 
     {#if dockOpen}
-        <aside class="dock" aria-label="Tool windows">
+        <!-- svelte-ignore a11y-no-noninteractive-tabindex -->
+        <div class="splitter" role="separator" aria-orientation="vertical" aria-label="Resize tool windows" tabindex="0"
+             aria-valuenow={$pcDockWidth ?? undefined} title="Drag to resize. Double-click: wide preview / default"
+             on:pointerdown={splitDown} on:pointermove={splitMove} on:pointerup={splitUp} on:pointercancel={splitUp}
+             on:dblclick={splitReset} on:keydown={splitKey}><span></span></div>
+        <aside class="dock" aria-label="Tool windows" bind:this={dockEl}>
             {#if $pcWindows.preview}
-                <ToolWindow id="win-preview" eyebrow="Animation" title="Preview" fill={api.frameCount > 0} bind:collapsed={$pcWindows.previewCollapsed} on:close={() => toggle('preview')}>
-                    <button slot="actions" class="btn-flat icon-only tw-open" title="Open large preview" aria-label="Open large preview" disabled={api.frameCount < 1} on:click={api.openAnimation}><Icon name="eye" size={18} /></button>
+                <ToolWindow id="win-preview" eyebrow="Animation" title="Preview" fill bind:collapsed={$pcWindows.previewCollapsed} on:close={() => toggle('preview')}>
+                    <button slot="actions" class="btn-flat icon-only tw-open" title="Open large preview" aria-label="Open large preview" disabled={api.frameCount < 1} on:click={api.openAnimation}><Icon name="maximize" size={17} /></button>
                     {#if api.frameCount > 0}
                         <PreviewPane active={!$pcWindows.previewCollapsed} idp="dock-" controlsKey="pc.previewControls" controlsDefault={false} compact />
                     {:else}
-                        <p class="muted">Add frames to preview their animation here.</p>
+                        <PreviewEmpty />
                     {/if}
                 </ToolWindow>
             {/if}
@@ -80,12 +109,23 @@
         flex: 1 1 auto;
         min-height: 0;
         display: grid;
-        grid-template-columns: minmax(0, 1fr) var(--dock-w, 340px);
+        grid-template-columns: minmax(0, 1fr) 12px var(--dock-w, 400px);
         grid-template-rows: auto minmax(0, 1fr);
-        gap: var(--sp-3);
+        gap: var(--sp-3) 0;
     }
     .pc.no-dock { grid-template-columns: minmax(0, 1fr); }
-    @media (min-width: 1500px) { .pc { --dock-w: 400px; } }
+    @media (min-width: 1500px) { .pc { --dock-w: 460px; } }
+    .pc.dragging { cursor: col-resize; user-select: none; -webkit-user-select: none; }
+
+    .splitter {
+        display: flex;
+        justify-content: center;
+        cursor: col-resize;
+        touch-action: none;
+        outline: none;
+    }
+    .splitter span { width: 2px; margin: var(--sp-5) 0; border-radius: 2px; background: transparent; transition: background-color var(--dur-hover) var(--ease-std); }
+    .splitter:hover span, .splitter:focus-visible span, .pc.dragging .splitter span { background: var(--border-strong); }
 
     .toolbar {
         grid-column: 1 / -1;
@@ -118,7 +158,9 @@
         overflow-y: auto;
     }
     .dock :global(#win-preview .tw-body) { padding: var(--sp-3); }
-    .dock :global(#win-preview:not(.collapsed)) { min-height: 360px; }
+    /* the Preview takes the height; the inspector keeps to its content and scrolls past ~38% of the dock */
+    .dock :global(#win-preview:not(.collapsed)) { min-height: 420px; }
+    .dock :global(#win-inspector:not(.collapsed)) { flex: 0 1 auto; max-height: 34%; min-height: 150px; }
+    .dock :global(#win-preview.collapsed ~ #win-inspector:not(.collapsed)) { max-height: none; }
     .tw-open { width: 34px; min-height: 34px; color: var(--text-muted); }
-    .muted { margin: 0; color: var(--text-muted); font-size: var(--fs-body); }
 </style>

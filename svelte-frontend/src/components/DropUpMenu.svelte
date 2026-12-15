@@ -93,7 +93,7 @@
         padding: 4px;
         background-color: var(--surface);
         border: 1px solid var(--outline);
-        border-radius: 20px;
+        border-radius: var(--r-window);
         box-shadow: var(--shadow);
     }
 

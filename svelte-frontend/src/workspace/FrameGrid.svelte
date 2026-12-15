@@ -2,7 +2,7 @@
      `density` only changes card size; the logic is identical everywhere. -->
 <script lang="ts">
     import SpriteFrame from '../components/SpriteFrame.svelte';
-    import GeometryArt from '../components/GeometryArt.svelte';
+    import Icon from '../components/Icon.svelte';
     import { spriteframes } from '../stores';
     import { wsApi } from './workspace';
 
@@ -47,15 +47,15 @@
             <SpriteFrame {rangeSelectionMode} animIndex={animIdx.get(dat.sprId) || 0} onRangeClick={() => { onRangeClick(idx); }} bind:frameInfo={dat} />
         {/each}
         {#if $spriteframes.length === 0}
+            <!-- clean empty workspace: one short instruction and the import actions, no artwork -->
             <div id="empty-state">
-                <GeometryArt />
-                <span class="eyebrow">Assets</span>
+                <span class="es-icon" aria-hidden="true"><Icon name="image-plus" size={22} /></span>
                 <h2 class="ws-title">No frames yet</h2>
-                <p>Import PNG frames, a ZIP of frames, or an existing spritesheet with its XML.</p>
+                <p>Import PNG frames, a ZIP of frames, or a spritesheet with its XML to start.</p>
                 <div class="empty-actions">
-                    <button class="btn-primary" disabled={$wsApi.importing} on:click={$wsApi.addPNGs}>Add PNGs</button>
-                    <button disabled={$wsApi.importing} on:click={$wsApi.addZip}>Add ZIP</button>
-                    <button on:click={$wsApi.addSpritesheet}>Spritesheet + XML</button>
+                    <button class="btn-primary with-icon" disabled={$wsApi.importing} on:click={$wsApi.addPNGs}><Icon name="image-plus" size={16} /> Add PNGs</button>
+                    <button class="with-icon" disabled={$wsApi.importing} on:click={$wsApi.addZip}><Icon name="archive" size={16} /> ZIP</button>
+                    <button class="with-icon" on:click={$wsApi.addSpritesheet}><Icon name="sheet" size={16} /> Spritesheet + XML</button>
                 </div>
             </div>
         {/if}
@@ -113,13 +113,18 @@
         align-items: center;
         justify-content: center;
         gap: var(--sp-1);
+        min-height: 100%;
         padding: var(--sp-5) var(--sp-4);
         text-align: center;
         color: var(--text-muted);
-        --scene-w: min(60vw, 230px);
     }
-    #empty-state :global(.art) { margin-bottom: var(--sp-3); }
-    #empty-state .ws-title { font-size: var(--fs-display); }
-    #empty-state p { margin: 4px 0 var(--sp-3); max-width: 30rem; font-size: var(--fs-body); }
+    .es-icon {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 44px; height: 44px; margin-bottom: var(--sp-2);
+        border: var(--line); border-radius: var(--r-window);
+        background: var(--surface-2); color: var(--text-muted);
+    }
+    #empty-state .ws-title { font-size: 1.1rem; }
+    #empty-state p { margin: 2px 0 var(--sp-3); max-width: 28rem; font-size: var(--fs-body); line-height: 1.5; }
     .empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2); }
 </style>

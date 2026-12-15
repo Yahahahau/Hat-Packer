@@ -6,6 +6,7 @@
     import DropUpMenu from '../components/DropUpMenu.svelte';
     import FrameGrid from '../workspace/FrameGrid.svelte';
     import PreviewPane from '../workspace/PreviewPane.svelte';
+    import PreviewEmpty from '../workspace/PreviewEmpty.svelte';
     import SelectionPanel from '../workspace/SelectionPanel.svelte';
     import { wsApi, tabletPanel } from '../workspace/workspace';
     import { historyState } from '../history';
@@ -17,9 +18,12 @@
     $: portrait = $orient === 'portrait';
     function setTab(tab: 'preview' | 'selection') { tabletPanel.update((p) => ({ ...p, open: true, tab })); }
     function togglePanel() { tabletPanel.update((p) => ({ ...p, open: !p.open })); }
+    // bigger Preview: the panel takes most of the screen (frames stay visible and scrollable)
+    function toggleLarge() { tabletPanel.update((p) => ({ ...p, large: !p.large })); }
+    $: large = !!$tabletPanel.large && $tabletPanel.open && $tabletPanel.tab === 'preview';
 </script>
 
-<div class="tablet" class:portrait class:panel-closed={!$tabletPanel.open}>
+<div class="tablet" class:portrait class:large class:panel-closed={!$tabletPanel.open}>
     <div class="actionbar ws-card" role="toolbar" aria-label="Workspace">
         <DropUpMenu buttonText="Add" icon="plus" direction="down" disabled={api.importing}>
             <button on:click={api.addPNGs}><Icon name="image-plus" /> PNG frames</button>
@@ -51,6 +55,12 @@
                 <button type="button" role="tab" class="with-icon" aria-selected={$tabletPanel.open && $tabletPanel.tab === 'preview'} on:click={() => setTab('preview')}><Icon name="film" size={18} /> <span class="lbl">Preview</span></button>
                 <button type="button" role="tab" class="with-icon" aria-selected={$tabletPanel.open && $tabletPanel.tab === 'selection'} on:click={() => setTab('selection')}><Icon name="layers" size={18} /> <span class="lbl">Selection</span></button>
             </div>
+            <span class="ph-spacer"></span>
+            {#if $tabletPanel.open && $tabletPanel.tab === 'preview'}
+                <button type="button" class="btn-flat icon-only" aria-pressed={large} aria-label={large ? 'Smaller preview' : 'Larger preview'} title={large ? 'Smaller preview' : 'Larger preview'} on:click={toggleLarge}>
+                    <Icon name={large ? 'minimize' : 'maximize'} size={19} />
+                </button>
+            {/if}
             <button type="button" class="btn-flat icon-only" aria-expanded={$tabletPanel.open} aria-label={$tabletPanel.open ? 'Hide panel' : 'Show panel'} on:click={togglePanel}>
                 <Icon name={$tabletPanel.open ? (portrait ? 'chevron-down' : 'chevron-right') : (portrait ? 'chevron-up' : 'chevron-left')} size={20} />
             </button>
@@ -59,9 +69,9 @@
             <div class="panel-body">
                 {#if $tabletPanel.tab === 'preview'}
                     {#if api.frameCount > 0}
-                        <PreviewPane active={true} idp="tab-" controlsKey="tablet.previewControls" controlsDefault={!portrait} compact={portrait} />
+                        <PreviewPane active={true} idp="tab-" controlsKey="tablet.previewControls" controlsDefault={false} compact />
                     {:else}
-                        <p class="muted">Add frames to preview their animation here.</p>
+                        <PreviewEmpty />
                     {/if}
                 {:else}
                     <SelectionPanel touch />
@@ -82,6 +92,7 @@
         grid-template-rows: auto minmax(0, 1fr);
         grid-template-areas: "bar bar" "frames panel";
     }
+    .tablet.large:not(.portrait) { grid-template-columns: minmax(240px, 1fr) minmax(320px, 62%); }
     .tablet.panel-closed:not(.portrait) { grid-template-columns: minmax(0, 1fr) auto; }
     /* portrait: frames on top, panel docked at the bottom */
     .tablet.portrait {
@@ -114,8 +125,11 @@
         border-radius: var(--r-window);
         overflow: hidden;
     }
-    .portrait:not(.panel-closed) .panel { height: min(46vh, 520px); }
-    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); padding: var(--sp-2); border-bottom: var(--line); flex: none; }
+    .portrait:not(.panel-closed) .panel { height: min(50vh, 560px); }
+    .portrait.large .panel { height: 66vh; }
+    .ph-spacer { flex: 1 1 auto; }
+    .panel-closed .ph-spacer { display: none; }
+    .panel-head { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2); border-bottom: var(--line); flex: none; }
     .panel-closed .panel-head { border-bottom: 0; }
     /* landscape, hidden: the panel shrinks to a slim icon rail */
     .tablet.panel-closed:not(.portrait) .panel-head { flex-direction: column-reverse; justify-content: flex-end; padding: var(--sp-2) 6px; }
@@ -123,5 +137,5 @@
     .tablet.panel-closed:not(.portrait) .seg > button { padding: 0; width: var(--tap); justify-content: center; }
     .tablet.panel-closed:not(.portrait) .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .seg > button { padding: 0 14px; }
-    .panel-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: var(--sp-3); display: flex; flex-direction: column; }
+    .panel-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: var(--sp-2) var(--sp-3) var(--sp-3); display: flex; flex-direction: column; }
 </style>

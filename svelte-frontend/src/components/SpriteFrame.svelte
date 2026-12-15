@@ -191,8 +191,8 @@
         min-width: 0;
         padding: 36px 6px 6px;
         border: 1px solid var(--outline);
-        border-radius: 20px;
-        background-color: var(--surface-2);
+        border-radius: var(--r-window);
+        background-color: var(--surface);
         transition: transform var(--dur-hover) var(--ease-spring), box-shadow var(--dur-hover) var(--ease-std), background-color var(--dur-hover) var(--ease-std);
         cursor: pointer;
         user-select: none;

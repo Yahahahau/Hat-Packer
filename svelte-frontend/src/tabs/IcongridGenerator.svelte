@@ -126,8 +126,7 @@
     <img bind:this={displayImg} src="" alt={"The " + ((isLegacy) ? "" : "final") + " icongrid will be displayed here."}>
     {#if !hasPreview}
         <div id="preview-empty">
-            <Icon name="grid" size={40} />
-            <span class="eyebrow">Icongrid</span>
+            <Icon name="grid" size={24} />
             <h2 class="ws-title">Nothing to preview yet</h2>
             <p>
                 {#if isLegacy}

@@ -76,7 +76,7 @@
 <style>
 	dialog {
 		border: 1px solid var(--outline);
-		border-radius: 12px;
+		border-radius: var(--r-window);
 		--radius: 10px;
 		--radius-sm: 8px;
 		padding: 0;
@@ -115,9 +115,9 @@
 		flex: none;
 	}
 	.modal-title {
-		font-family: var(--font-serif);
-		font-size: 1.02rem;
-		font-weight: 700;
+		font-family: var(--font-ui);
+		font-size: 1rem;
+		font-weight: 600;
 		min-width: 0;
 	}
 	.modal-title :global(h2),

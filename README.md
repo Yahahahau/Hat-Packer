@@ -152,6 +152,18 @@ But for developers, you need the [Rust](https://www.rust-lang.org/tools/install)
 ### v1.6.1
 - Checkbox resting states are now plain still images from the atlas (checked = last "turn on" frame, unchecked = "turn off idle", white or black by theme). They stay until the next click; the sprite strip is only used while the transition plays.
 
+## v3.1.0 - Preview redesign, clean workspace, light mode, IBM Plex
+- **Preview scales to fit**: the animation is drawn as large as the area allows, centred, always at its own aspect ratio (no stretching). It refits when the window, panel or device rotation changes. Display only: pixels, sheet layout and XML are never changed (export data checked identical before / after zooming).
+- **Sharp**: the canvas is drawn at the screen's real pixel density (Retina / iPad). *Smooth scaling* (Controls) can be switched off for hard pixel-art edges.
+- **Zoom tools** on the stage: zoom out / percentage (click = 100%) / zoom in / Fit. Drag to pan, wheel or pinch to zoom, double-click toggles Fit and a close-up. Keys on the focused stage: `+` `-` `0` (fit) `1` (100%) `Space` (play) `←` `→`.
+- One fixed anchor for the whole animation (box around every frame), so frames do not jump. A resize redraws the current frame in the same step: no blank frame or flicker while playing.
+- Stage chips: prefix with a play dot and frame count (top-left), frame size as in the XML (bottom-left).
+- **PC**: drag the splitter between frames and tool windows to make the Preview wider (double-click: wide / default, remembered). The Selection window keeps to about a third of the height. **Tablet**: a *Larger preview* button in the panel; controls are one compact row. **Mobile**: full-screen preview with the transport fitted to the width.
+- **Empty states**: no illustrations. Short instruction + import buttons; the Preview shows a quiet placeholder.
+- **Visual system**: neutral "workbench" look, small radii (8-12 px), hairline borders with fine shadows, no decorative gradients. Light mode has its own palette (soft grey page, white windows with border + shadow, visible input borders, darker muted text, gentle checkerboard), not an inversion of dark.
+- **Typography**: IBM Plex Sans + IBM Plex Sans Thai (Thai and English) and IBM Plex Mono for XML and numbers (SIL OFL, bundled in `public/fonts`). Libre Baskerville, Inter and the geometric artwork were removed.
+- UI motion (open / close, slide, hover, press, easing, durations) is unchanged.
+
 ## v3.0.2 - No more blank black page after an update
 - **Cause (most likely):** after a deploy the browser can keep an old `bundle.js` while the old WASM file it asks for no longer exists on the server. The app waits for the WASM, so you got an empty dark page with no message. I could not open the live site from here, so this is the leading explanation, not a confirmed reproduction.
 - A boot screen ("Hat Packer" + loading bar) now shows until the app has started.
@@ -186,7 +198,7 @@ The Spritesheet workspace was rebuilt. PC, Tablet and Mobile are now separate la
 Complete visual redesign following the dark black/white editorial reference (cards on near-black, white pill buttons, serif headlines, geometric artwork). Dark is the default; light is the same design inverted. Functionality and the existing motion system (timings, easing, open/close, hover, press, draw-on and spring animations) are unchanged.
 - **Buttons**: the 3D look is removed everywhere. Flat pills: outlined by default, filled white (black in light mode) for the primary action, red-tinted outline for delete. The press feedback is a small scale instead of a sink.
 - **Surfaces**: header, toolbars, frame grid, frame cards, menus, sheets, dialogs and the XML Inspector are rounded hairline cards; the selected frame gets a white outline.
-- **Typography**: Libre Baskerville (serif) for headlines, Inter for UI text and labels, system monospace for XML and numeric values. Fonts are bundled (SIL OFL, latin subset) in `public/fonts`; the old PhantomMuff font was removed.
+- **Typography** (v2.0.0, replaced in v3.1.0 by IBM Plex): Libre Baskerville for headlines, Inter for UI text, system monospace for XML and numbers.
 - **Artwork**: original black/white geometric composition (speckled triangle, concentric arcs, striped and dotted fields) on the Welcome screen and the empty workspace, with a single red detail like the reference.
 - Phone / tablet / desktop layouts are unchanged. Limits: checked with Playwright at desktop, tablet and phone sizes (stubbed WASM); not on real devices.
 
