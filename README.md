@@ -152,6 +152,12 @@ But for developers, you need the [Rust](https://www.rust-lang.org/tools/install)
 ### v1.6.1
 - Checkbox resting states are now plain still images from the atlas (checked = last "turn on" frame, unchecked = "turn off idle", white or black by theme). They stay until the next click; the sprite strip is only used while the transition plays.
 
+## v3.3.0 - Shape-tween transitions, better Range selection, Copy & Paste
+- **Shape tween** (like a shape tween in Adobe Animate): when a panel or window changes size or place, its box morphs from the old shape to the new one while the content cross-fades (View Transitions API: Chrome / Edge 111+, Safari 18+; older browsers simply switch). Used for: Tablet panel hide / show / larger preview, PC tool windows open / close and the splitter's double-click. Reduced motion turns it off.
+- **Sliding pill**: every "one of several" control uses one highlight that tweens position and size to the new item: Tablet Preview / Selection tabs, phone bottom navigation, Range Select / Deselect (same curve as the Spritesheet / Icongrid tabs).
+- **Selection**: click toggles a frame; **Shift+click** applies the clicked-from frame's state to the whole run (select or deselect, like Finder / Explorer). **Range** mode: step hint (1/2, 2/2), the first frame gets a *Start* tag, on PC the frames between are previewed live as you point (count shown), and the hint has a *Select / Deselect* switch. Range no longer flips frames (the old XOR behaviour). Keys on the frames: Ctrl/Cmd+A all, Esc cancels Range or clears the selection.
+- **Copy & Paste**: *Copy* / *Paste* in the Selection panel (and the phone Edit sheet), or Ctrl/Cmd+C / Ctrl/Cmd+V. Paste inserts the copied frames after the last selected frame (or at the end), in their order, and selects them. Undo removes a paste. Copied frames keep working even if the originals (or their spritesheet) were deleted. Clone and Paste now keep the spritesheet usage count right.
+
 ## v3.2.2 - Calmer delete button, soft gradients
 - **Delete (trash) on frame cards**: smaller (28 px, 32 px on touch), neutral grey at rest, turns red only on hover / focus / press. No more red button on every card.
 - **Soft gradients**: buttons get a gentle top-to-bottom shading; the primary button (Export, Play), the selected tab and pressed toggles use a darker / lighter gradient; *Delete selected* has a light red gradient. Flat icon buttons, menus and segmented controls stay flat. Motion unchanged.

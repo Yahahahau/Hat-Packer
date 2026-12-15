@@ -11,12 +11,13 @@
     import SelectionPanel from '../workspace/SelectionPanel.svelte';
     import { wsApi, pcWindows, pcDockWidth } from '../workspace/workspace';
     import { historyState } from '../history';
+    import { morph } from '../morph';
 
     export let rangeSelectionMode = false;
 
     $: api = $wsApi;
     $: dockOpen = $pcWindows.preview || $pcWindows.inspector;
-    function toggle(k: 'preview' | 'inspector') { pcWindows.update((w) => ({ ...w, [k]: !w[k] })); }
+    function toggle(k: 'preview' | 'inspector') { morph(() => pcWindows.update((w) => ({ ...w, [k]: !w[k] }))); }
 
     // splitter between the frames and the docked windows: drag (or arrow keys) to give the Preview more room.
     // Double-click switches between the default width and a wide preview. The width is remembered.
@@ -37,7 +38,7 @@
         else return;
         e.preventDefault();
     }
-    function splitReset() { setDock($pcDockWidth === null ? root.clientWidth * 0.55 : null); }
+    function splitReset() { morph(() => setDock($pcDockWidth === null ? root.clientWidth * 0.55 : null)); }
     let dockEl: HTMLElement;
     $: dockStyle = $pcDockWidth ? `--dock-w: ${$pcDockWidth}px` : '';
 </script>
@@ -142,6 +143,10 @@
     .tb-title .ws-title { font-size: var(--fs-title); white-space: nowrap; }
     .seg > button { padding: 0 12px; }
 
+    /* shape-tween names: these boxes morph when windows open / close or the dock is resized */
+    .stage-area { view-transition-name: pc-stage; }
+    .dock :global(#win-preview) { view-transition-name: pc-win-preview; }
+    .dock :global(#win-inspector) { view-transition-name: pc-win-inspector; }
     .stage-area {
         min-height: 0;
         min-width: 0;

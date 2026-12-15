@@ -446,6 +446,18 @@
         spriteframes.set($spriteframes);
     }
 
+    // a spritesheet frame shares its sheet image with the other frames of that sheet: keep the usage count right
+    function addSheetUse(f: SpriteFrameData, sheetData: string | null = null)
+    {
+        if(f.type !== 'spritesheet_frame' || !f.spritesheetId) return;
+        spritesheet_map.update((prev) => {
+            const cur = prev.get(f.spritesheetId);
+            if(cur) prev.set(f.spritesheetId, [ cur[0], cur[1] + 1 ]);
+            else if(sheetData !== null) prev.set(f.spritesheetId, [ sheetData, 1 ]);   // sheet was deleted meanwhile
+            return prev;
+        });
+    }
+
     function cloneSelection()
     {
         if(!$spriteframes.some((f) => f.selected)) return;
@@ -459,10 +471,47 @@
                 const elemClone = elem.clone();
                 elemClone.selected = false;
                 elemClone.sprId += '-copy' + uidgen.getNewId();
+                addSheetUse(elemClone);
                 spriteframes.update((prev) => [...prev, elemClone]);
                 elem.selected = false;
             }
         }
+    }
+
+    // ---- Copy & Paste (in-app clipboard: frame data + the sheet images they need) ----
+    let clipboard: { frames: SpriteFrameData[]; sheets: Map<string, string> } = { frames: [], sheets: new Map() };
+    let clipboardCount = 0;
+    const plural = (n: number) => n + ' frame' + (n === 1 ? '' : 's');
+    function copySelection()
+    {
+        const sel = $spriteframes.filter((f) => f.selected);
+        if(!sel.length) { setStatus('info', 'Select frames to copy first.'); return; }
+        const sheets = new Map<string, string>();
+        for(const f of sel) if(f.type === 'spritesheet_frame' && f.spritesheetId && $spritesheet_map.has(f.spritesheetId)) sheets.set(f.spritesheetId, $spritesheet_map.get(f.spritesheetId)[0]);
+        clipboard = { frames: sel.map((f) => { const c = f.clone(); c.selected = false; return c; }), sheets };
+        clipboardCount = clipboard.frames.length;
+        setStatus('info', `Copied ${plural(clipboardCount)}. Paste puts them after the selected frames.`);
+    }
+    function pasteClipboard()
+    {
+        if(!clipboard.frames.length) { setStatus('info', 'Nothing copied yet.'); return; }
+        recordHistory('Paste frames');
+        let lastSel = -1;
+        $spriteframes.forEach((f, i) => { if(f.selected) lastSel = i; });
+        const at = lastSel >= 0 ? lastSel + 1 : $spriteframes.length;
+        const items = clipboard.frames.map((f) => {
+            const c = f.clone();
+            c.sprId = f.sprId.replace(/-copy\d+$/, '') + '-copy' + uidgen.getNewId();
+            c.selected = true;
+            addSheetUse(c, f.spritesheetId ? clipboard.sheets.get(f.spritesheetId) ?? null : null);
+            return c;
+        });
+        spriteframes.update((prev) => {
+            prev.forEach((f) => { f.selected = false; });
+            prev.splice(at, 0, ...items);
+            return prev;
+        });
+        setStatus('info', `Pasted ${plural(items.length)} ${lastSel >= 0 ? 'after frame ' + (lastSel + 1) : 'at the end'}.`);
     }
 
     let genPercent = 0;
@@ -665,6 +714,8 @@
         selectRange: activateSelectRange,
         openPrefix: () => { animationPrefixModalShown = true; },
         cloneSelection, deleteSelection,
+        clipboardCount, copySelection, paste: pasteClipboard,
+        notify: (msg: string) => setStatus('info', msg),
         move: moveSelection,
         sortByName: sortAllByName,
         openXML: () => { xmlViewShown = true; },

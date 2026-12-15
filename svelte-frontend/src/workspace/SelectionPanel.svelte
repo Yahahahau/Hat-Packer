@@ -39,7 +39,9 @@
     <span class="eyebrow sec">Edit</span>
     <div class="grid">
         <button type="button" class="with-icon" disabled={none} on:click={after(api.openPrefix)}><Icon name="tag" size={18} /> Prefix</button>
-        <button type="button" class="with-icon" disabled={none} on:click={api.cloneSelection}><Icon name="copy" size={18} /> Clone</button>
+        <button type="button" class="with-icon" disabled={none} on:click={api.cloneSelection} title="Duplicate the selected frames at the end of the list"><Icon name="copy" size={18} /> Clone</button>
+        <button type="button" class="with-icon" disabled={none} on:click={api.copySelection} title="Copy (Ctrl/Cmd+C)"><Icon name="clipboard" size={18} /> Copy</button>
+        <button type="button" class="with-icon" disabled={api.clipboardCount < 1} on:click={after(api.paste)} title={api.clipboardCount ? `Paste ${api.clipboardCount} after the selected frames (Ctrl/Cmd+V)` : 'Copy frames first'}><Icon name="paste" size={18} /> Paste{#if api.clipboardCount}<span class="badge num">{api.clipboardCount}</span>{/if}</button>
         <button type="button" class="with-icon btn-danger wide" disabled={none} on:click={after(api.deleteSelection)}><Icon name="trash" size={18} /> Delete selected</button>
     </div>
 
@@ -72,4 +74,5 @@
     .hint { color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-mono); font-weight: 400; }
     .touch button { min-height: 48px; }
     .touch .seg > button { min-height: 40px; }
+    .badge { margin-left: 2px; padding: 0 6px; border-radius: var(--r-pill); background: var(--accent-soft); font-size: 0.72rem; line-height: 1.5; }
 </style>

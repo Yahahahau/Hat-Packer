@@ -11,15 +11,23 @@
     import { wsApi, tabletPanel } from '../workspace/workspace';
     import { historyState } from '../history';
     import { orient } from '../device';
+    import { morph, segPill } from '../morph';
 
     export let rangeSelectionMode = false;
 
     $: api = $wsApi;
     $: portrait = $orient === 'portrait';
-    function setTab(tab: 'preview' | 'selection') { tabletPanel.update((p) => ({ ...p, open: true, tab })); }
-    function togglePanel() { tabletPanel.update((p) => ({ ...p, open: !p.open })); }
+    // every change of the panel's shape (show / hide / tab / size) is a shape tween
+    // switching tabs in an open panel only slides the pill; opening a hidden panel morphs its shape
+    function setTab(tab: 'preview' | 'selection')
+    {
+        if($tabletPanel.open && $tabletPanel.tab === tab) return;
+        const apply = () => tabletPanel.update((p) => ({ ...p, open: true, tab }));
+        if($tabletPanel.open) apply(); else morph(apply);
+    }
+    function togglePanel() { morph(() => tabletPanel.update((p) => ({ ...p, open: !p.open }))); }
     // bigger Preview: the panel takes most of the screen (frames stay visible and scrollable)
-    function toggleLarge() { tabletPanel.update((p) => ({ ...p, large: !p.large })); }
+    function toggleLarge() { morph(() => tabletPanel.update((p) => ({ ...p, large: !p.large }))); }
     $: large = !!$tabletPanel.large && $tabletPanel.open && $tabletPanel.tab === 'preview';
 </script>
 
@@ -51,7 +59,7 @@
 
     <section class="panel ws-card" id="tablet-panel" aria-label="Tools">
         <div class="panel-head">
-            <div class="seg" role="tablist" aria-label="Panel">
+            <div class="seg" role="tablist" aria-label="Panel" use:segPill={$tabletPanel.tab + $tabletPanel.open + portrait}>
                 <button type="button" role="tab" class="with-icon" aria-selected={$tabletPanel.open && $tabletPanel.tab === 'preview'} on:click={() => setTab('preview')}><Icon name="film" size={18} /> <span class="lbl">Preview</span></button>
                 <button type="button" role="tab" class="with-icon" aria-selected={$tabletPanel.open && $tabletPanel.tab === 'selection'} on:click={() => setTab('selection')}><Icon name="layers" size={18} /> <span class="lbl">Selection</span></button>
             </div>
@@ -136,6 +144,8 @@
     .tablet.panel-closed:not(.portrait) .seg { flex-direction: column; }
     .tablet.panel-closed:not(.portrait) .seg > button { padding: 0; width: var(--tap); justify-content: center; }
     .tablet.panel-closed:not(.portrait) .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    .seg > button { padding: 0 14px; }
+    .seg > button { padding: 0 14px; position: relative; isolation: isolate; }
+    .frames { view-transition-name: tab-frames; }
+    .panel { view-transition-name: tab-panel; }
     .panel-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: var(--sp-2) var(--sp-3) var(--sp-3); display: flex; flex-direction: column; }
 </style>

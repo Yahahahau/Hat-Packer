@@ -8,6 +8,7 @@
     import SelectionPanel from '../workspace/SelectionPanel.svelte';
     import { wsApi } from '../workspace/workspace';
     import { historyState } from '../history';
+    import { segPill } from '../morph';
 
     export let rangeSelectionMode = false;
     export let charname: string;
@@ -21,8 +22,8 @@
     function closeSheets() { addSheet = false; editSheet = false; exportSheet = false; }
     function openSheet(which: 'add' | 'edit' | 'export')
     {
-        closeSheets();
-        addSheet = which === 'add'; editSheet = which === 'edit'; exportSheet = which === 'export';
+        // (no shape tween here: the sheet covers the nav, and it has its own slide-up)
+        closeSheets(); addSheet = which === 'add'; editSheet = which === 'edit'; exportSheet = which === 'export';
     }
     // run an action after the sheet has closed, so dialogs never stack on top of a sheet
     function fromSheet(fn: () => void) { closeSheets(); setTimeout(fn, 0); }
@@ -43,7 +44,7 @@
         <FrameGrid bind:rangeSelectionMode density="compact" />
     </main>
 
-    <nav id="phone-nav" aria-label="Main tools">
+    <nav id="phone-nav" aria-label="Main tools" use:segPill={String(addSheet) + editSheet + exportSheet}>
         <button type="button" class:on={addSheet} on:click={() => openSheet('add')} disabled={api.importing}><Icon name="plus" size={22} /><span>Add</span></button>
         <button type="button" class:on={editSheet} on:click={() => openSheet('edit')} disabled={api.frameCount < 1}><Icon name="edit" size={22} /><span>Edit</span></button>
         <button type="button" on:click={() => { closeSheets(); api.openAnimation(); }} disabled={api.frameCount < 1}><Icon name="play" size={22} /><span>Preview</span></button>
@@ -119,9 +120,14 @@
         gap: 2px; min-height: 52px; padding: 4px 2px; font-size: 0.72rem; line-height: 1.1;
         border-color: transparent;
         border-radius: var(--r-inner);
+        position: relative;
+        isolation: isolate;
     }
+    /* the nav pill is a soft highlight here (not the dark primary fill); Export keeps its own fill */
+    #phone-nav:global(.has-pill)::before { background: var(--accent-soft); background-image: none; box-shadow: none; border-radius: var(--r-inner); }
+    #phone-nav:global(.has-pill) > .nav-export { background: var(--accent); background-image: var(--btn-grad-primary); }
     #phone-nav button.on :global(svg) { animation: hp-hop 0.55s var(--ease-spring); }
-    #phone-nav button.on { color: var(--text); background-color: var(--accent-soft); }
+    #phone-nav button.on { color: var(--text); }
     #phone-nav .nav-export { background: var(--accent); background-image: var(--btn-grad-primary); color: var(--accent-contrast); }
 
     /* landscape phone: tool rail on the right instead of a bottom bar (keeps the frames tall) */

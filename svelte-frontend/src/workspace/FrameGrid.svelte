@@ -5,25 +5,96 @@
     import Icon from '../components/Icon.svelte';
     import { spriteframes } from '../stores';
     import { wsApi } from './workspace';
+    import { segPill } from '../morph';
 
     export let rangeSelectionMode = false;
     export let density: 'comfortable' | 'compact' = 'comfortable';
 
+    // ---- selection model ----
+    // click / tap         : toggle one frame, it becomes the anchor
+    // Shift + click       : apply the anchor's state (selected / not) to every frame between anchor and click
+    // Range (button)      : tap the first frame, then the last; the frames in between are previewed live
+    //                       (hover on PC) and get selected - or deselected, switchable in the hint bar
+    // keys (frames area)  : Ctrl/Cmd+A all, Esc cancel range / clear, Ctrl/Cmd+C copy, Ctrl/Cmd+V paste
+    let anchorIdx: number | null = null;
     let rangeStartIdx: number | null = null;
+    let hoverIdx: number | null = null;
+    let rangeAction: 'select' | 'deselect' = 'select';
+    let gridEl: HTMLDivElement;
 
-    function onRangeClick(index: number)
+    function applyRange(a: number, b: number, value: boolean)
     {
-        if(!rangeSelectionMode) return;
-        if(rangeStartIdx === null) { rangeStartIdx = index; return; }
-        const start = Math.min(rangeStartIdx, index), end = Math.max(rangeStartIdx, index);
-        rangeSelectionMode = false;
-        rangeStartIdx = null;
+        const start = Math.min(a, b), end = Math.max(a, b);
         spriteframes.update((prev) => {
-            for(let i = start; i <= end; i++) prev[i].selected = !prev[i].selected;
+            for(let i = start; i <= end && i < prev.length; i++) prev[i].selected = value;
             return prev;
         });
+        const n = end - start + 1;
+        $wsApi.notify(`${value ? 'Selected' : 'Deselected'} frames ${start + 1}\u2013${end + 1} (${n}).`);
     }
-    $: if(!rangeSelectionMode) rangeStartIdx = null;
+
+    function pick(idx: number, e: MouseEvent | KeyboardEvent)
+    {
+        if(rangeSelectionMode)
+        {
+            if(rangeStartIdx === null)
+            {
+                rangeStartIdx = idx;
+                // starting on a selected frame while selecting would change nothing there: keep the user's choice
+                return;
+            }
+            applyRange(rangeStartIdx, idx, rangeAction === 'select');
+            anchorIdx = idx;
+            rangeSelectionMode = false;
+            return;
+        }
+        if(e.shiftKey && anchorIdx !== null && anchorIdx < $spriteframes.length)
+        {
+            applyRange(anchorIdx, idx, $spriteframes[anchorIdx].selected);
+            return;
+        }
+        spriteframes.update((prev) => { prev[idx].selected = !prev[idx].selected; return prev; });
+        anchorIdx = idx;
+    }
+
+    $: if(!rangeSelectionMode) { rangeStartIdx = null; hoverIdx = null; }
+    $: if(rangeSelectionMode && rangeStartIdx === null) rangeAction = 'select';
+    // preview of the range while picking (PC: follows the pointer; touch: only the start is marked)
+    $: rangeLo = rangeStartIdx === null ? -1 : Math.min(rangeStartIdx, hoverIdx ?? rangeStartIdx);
+    $: rangeHi = rangeStartIdx === null ? -1 : Math.max(rangeStartIdx, hoverIdx ?? rangeStartIdx);
+    function rangeStateOf(i: number, lo: number, hi: number, startI: number | null): '' | 'start' | 'in'
+    {
+        if(startI === null) return '';
+        if(i === startI) return 'start';
+        return i >= lo && i <= hi ? 'in' : '';
+    }
+
+    function typing(t: EventTarget | null)
+    {
+        const el = t as HTMLElement | null;
+        return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && (el as HTMLInputElement).type !== 'checkbox');
+    }
+    function onKey(e: KeyboardEvent)
+    {
+        // only when the frames are on screen and no dialog is open
+        if(!gridEl || !gridEl.offsetParent || document.querySelector('dialog[open]') || typing(e.target)) return;
+        const mod = e.ctrlKey || e.metaKey;
+        const k = e.key.toLowerCase();
+        if(e.key === 'Escape')
+        {
+            if(rangeSelectionMode) { rangeSelectionMode = false; e.preventDefault(); }
+            else if($wsApi.selectedCount > 0) { $wsApi.selectAll(false); e.preventDefault(); }
+        }
+        else if(mod && !e.shiftKey && !e.altKey && k === 'a' && $spriteframes.length) { $wsApi.selectAll(true); e.preventDefault(); }
+        else if(mod && !e.shiftKey && !e.altKey && k === 'c')
+        {
+            // leave normal text copy alone
+            const txt = window.getSelection && String(window.getSelection() || '');
+            if(txt) return;
+            if($wsApi.selectedCount > 0) { $wsApi.copySelection(); e.preventDefault(); }
+        }
+        else if(mod && !e.shiftKey && !e.altKey && k === 'v' && $wsApi.clipboardCount > 0) { $wsApi.paste(); e.preventDefault(); }
+    }
 
     // number every frame inside its animation prefix, in list order (same order the preview and XML use)
     $: animIdx = (() => {
@@ -34,17 +105,30 @@
     })();
 </script>
 
+<svelte:window on:keydown={onKey} />
+
 <div class="frame-area">
     {#if rangeSelectionMode}
-        <div id="range-hint" role="status">
-            <span>{rangeStartIdx === null ? 'Range select: tap the first frame of the range' : 'Range select: now tap the last frame of the range'}</span>
+        <div id="range-hint" role="status" class:desel={rangeAction === 'deselect'}>
+            <span class="rh-step num">{rangeStartIdx === null ? '1' : '2'}/2</span>
+            <span class="rh-text">
+                {#if rangeStartIdx === null}Tap the <strong>first</strong> frame of the range
+                {:else}Now tap the <strong>last</strong> frame{#if hoverIdx !== null && hoverIdx !== rangeStartIdx} <span class="num">&middot; {rangeLo + 1}&ndash;{rangeHi + 1} ({rangeHi - rangeLo + 1})</span>{:else} <span class="num">&middot; from {rangeStartIdx + 1}</span>{/if}{/if}
+            </span>
+            <div class="seg rh-mode" role="group" aria-label="Range does" use:segPill={rangeAction}>
+                <button type="button" aria-pressed={rangeAction === 'select'} on:click={() => { rangeAction = 'select'; }}>Select</button>
+                <button type="button" aria-pressed={rangeAction === 'deselect'} on:click={() => { rangeAction = 'deselect'; }}>Deselect</button>
+            </div>
             <button type="button" class="btn-flat" on:click={() => { rangeSelectionMode = false; }}>Cancel</button>
         </div>
     {/if}
 
-    <div id="sprite-frames" class:range-mode={rangeSelectionMode} class:compact={density === 'compact'}>
+    <div id="sprite-frames" bind:this={gridEl} class:range-mode={rangeSelectionMode} class:compact={density === 'compact'}>
         {#each $spriteframes as dat, idx (dat.sprId)}
-            <SpriteFrame {rangeSelectionMode} animIndex={animIdx.get(dat.sprId) || 0} onRangeClick={() => { onRangeClick(idx); }} bind:frameInfo={dat} />
+            <SpriteFrame {rangeSelectionMode} animIndex={animIdx.get(dat.sprId) || 0}
+                rangeState={rangeStateOf(idx, rangeLo, rangeHi, rangeStartIdx)} {rangeAction}
+                onPick={(e) => pick(idx, e)} onHover={(inside) => { if(rangeSelectionMode) hoverIdx = inside ? idx : (hoverIdx === idx ? null : hoverIdx); }}
+                bind:frameInfo={dat} />
         {/each}
         {#if $spriteframes.length === 0}
             <!-- clean empty workspace: one short instruction and the import actions, no artwork -->
@@ -104,7 +188,15 @@
         background: var(--accent-soft);
         border: 1px solid var(--border-strong);
         font-size: var(--fs-body);
+        flex-wrap: wrap;
     }
+    #range-hint.desel { border-color: var(--btn-danger-edge); background: var(--danger-soft); }
+    .rh-step { flex: none; padding: 1px 7px; border-radius: var(--r-pill); background: var(--surface); border: var(--line); font-size: 0.72rem; color: var(--text-muted); }
+    .rh-text { flex: 1 1 200px; min-width: 0; }
+    .rh-text .num { color: var(--text-muted); }
+    .rh-mode > button { padding: 0 10px; font-size: 0.8rem; }
+    /* the frames get a little room so the dashed range ring and the Start tag are not clipped */
+    #sprite-frames.range-mode { padding-top: 14px; }
 
     #empty-state {
         grid-column: 1 / -1;

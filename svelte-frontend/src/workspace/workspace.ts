@@ -19,6 +19,13 @@ export interface WsApi {
     openPrefix(): void;
     cloneSelection(): void;
     deleteSelection(): void;
+    /** frames waiting in the in-app clipboard (Copy) */
+    clipboardCount: number;
+    copySelection(): void;
+    /** paste after the last selected frame (or at the end); pasted frames become the selection */
+    paste(): void;
+    /** short message in the status toast */
+    notify(msg: string): void;
     move(mode: 'start' | 'left' | 'right' | 'end'): void;
     sortByName(): void;
 
@@ -35,7 +42,8 @@ export interface WsApi {
 
 const noop = () => {};
 export const wsApi = writable<WsApi>({
-    frameCount: 0, selectedCount: 0, busy: false, importing: false,
+    frameCount: 0, selectedCount: 0, busy: false, importing: false, clipboardCount: 0,
+    copySelection: noop, paste: noop, notify: noop,
     addPNGs: noop, addZip: noop, addSpritesheet: noop,
     selectAll: noop, selectRange: noop, openPrefix: noop, cloneSelection: noop, deleteSelection: noop,
     move: noop, sortByName: noop, openXML: noop, openAnimation: noop, openSettings: noop,

@@ -9,8 +9,13 @@
     let frameCanvas: HTMLCanvasElement;
     let frameDiv: HTMLDivElement;
     export let frameInfo: SpriteFrameData;
-    export let onRangeClick: Function;
+    // the grid decides what a click means (toggle, Shift range, Range mode); see workspace/FrameGrid.svelte
+    export let onPick: (e: MouseEvent | KeyboardEvent) => void;
+    export let onHover: (inside: boolean) => void = () => {};
     export let rangeSelectionMode: boolean;
+    // range preview: '' | 'start' (anchor of the range) | 'in' (would be changed) ; rangeAction = what the range does
+    export let rangeState: '' | 'start' | 'in' = '';
+    export let rangeAction: 'select' | 'deselect' = 'select';
     // position of this frame inside its animation (1-based), as the preview and the XML count it
     export let animIndex = 0;
 
@@ -87,38 +92,13 @@
         showImage = true;
     }
 
-    function handleClick()
+    function handleClick(e: MouseEvent)
     {
-        if(onRangeClick != null)
-        {
-            onRangeClick();
-        }
-
-        if(!rangeSelectionMode)
-        {
-            frameInfo.selected = !frameInfo.selected;
-        }
-        else
-        {
-            let _count = 0;
-            const hasSelectedClass = frameDiv.classList.contains('frame-selected');
-            let interId = setInterval(() => {
-                if(_count >= 2)
-                {
-                    clearInterval(interId);
-                    if(hasSelectedClass)
-                    {
-                        frameDiv.classList.add('frame-selected');
-                    }
-                    else
-                    {
-                        frameDiv.classList.remove('frame-selected');
-                    }
-                }
-                frameDiv.classList.toggle('frame-selected');
-                _count++;
-            }, 150);
-        }
+        onPick(e);
+    }
+    function handleKey(e: KeyboardEvent)
+    {
+        if(e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(e); }
     }
 
     function onDelete(sprframe: SpriteFrameData)
@@ -160,8 +140,15 @@
 <!-- svelte-ignore a11y-click-events-have-key-events -->
 <div
     on:click={handleClick}
+    on:keydown={handleKey}
+    on:pointerenter={() => onHover(true)}
+    on:pointerleave={() => onHover(false)}
     bind:this={frameDiv}
     class="frame-container frame-selected"
+    class:range-start={rangeState === 'start'}
+    class:range-in={rangeState === 'in'}
+    class:range-desel={rangeAction === 'deselect'}
+    class:picking={rangeSelectionMode}
     role="button"
     tabindex="0"
     aria-pressed={frameInfo.selected}
@@ -215,6 +202,33 @@
         border-color: var(--accent);
         box-shadow: inset 0 0 0 1px var(--accent);
     }
+
+    /* range preview: the anchor gets a "Start" tag, the frames the range would change get a dashed ring.
+       Red-tinted when the range deselects. */
+    .frame-container.picking { cursor: crosshair; }
+    .frame-container.range-in,
+    .frame-container.range-start {
+        outline: 2px dashed var(--range-c, var(--accent));
+        outline-offset: 2px;
+    }
+    .frame-container.range-in { background-color: var(--accent-soft); }
+    .frame-container.range-desel { --range-c: var(--danger); }
+    .frame-container.range-start::after {
+        content: 'Start';
+        position: absolute;
+        left: 50%;
+        top: -10px;
+        transform: translateX(-50%);
+        padding: 1px 8px;
+        border-radius: var(--r-pill);
+        background: var(--range-c, var(--accent));
+        color: var(--accent-contrast);
+        font: 600 0.66rem/1.5 var(--font-ui);
+        letter-spacing: 0.04em;
+        pointer-events: none;
+        z-index: 2;
+    }
+    .frame-container.range-desel.range-start::after { color: #fff; }
 
     .frame-preview {
         flex: none;

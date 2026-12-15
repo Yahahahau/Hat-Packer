@@ -54,3 +54,5 @@ When adding an icon, take it from the same collection (search SVG Repo with coll
 | `minimize` | minimize | [524108](https://www.svgrepo.com/svg/524108/minimize/) |
 | `zoom-in` | magnifer-zoom-in | [524710](https://www.svgrepo.com/svg/524710/magnifer-zoom-in/) |
 | `zoom-out` | magnifer-zoom-out | [524711](https://www.svgrepo.com/svg/524711/magnifer-zoom-out/) |
+| `clipboard` | clipboard | [524015](https://www.svgrepo.com/svg/524015/clipboard/) |
+| `paste` | clipboard-add | [524011](https://www.svgrepo.com/svg/524011/clipboard-add/) |

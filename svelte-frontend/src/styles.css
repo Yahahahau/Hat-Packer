@@ -558,3 +558,69 @@ html[data-layout="phone"][data-orient="landscape"] { --toast-bottom: 12px; }
 
 /* XML Inspector table: technical values in mono, digits aligned */
 dialog table td { font-family: var(--font-mono); font-size: var(--fs-mono); font-variant-numeric: tabular-nums; }
+
+
+/* ---------- Shape tween (src/morph.ts, View Transitions) ----------
+   Named boxes morph from their old size / place to the new one. The rest of the page swaps at once
+   (no full-page cross-fade). Inside a box the picture is not stretched: the box outline tweens and the
+   old content fades into the new one, like a shape tween with the artwork pinned to the corner. */
+::view-transition-group(*) {
+    animation-duration: 420ms;
+    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);   /* same curve as the sliding tab pill */
+    overflow: clip;
+    border-radius: var(--r-window);
+}
+::view-transition-old(*),
+::view-transition-new(*) {
+    height: 100%;
+    width: 100%;
+    object-fit: none;
+    object-position: left top;
+    mix-blend-mode: normal;
+}
+/* old content leaves quickly, new content arrives once the shape has mostly settled (no double image) */
+::view-transition-old(*) { animation: vt-out 150ms var(--ease-out) both; }
+::view-transition-new(*) { animation: vt-in 240ms var(--ease-in) 130ms both; }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; } }
+/* windows / panels: the box itself stays solid while it morphs (the shape), only the content cross-fades */
+::view-transition-group(tab-frames), ::view-transition-group(tab-panel),
+::view-transition-group(pc-stage), ::view-transition-group(pc-win-preview), ::view-transition-group(pc-win-inspector) {
+    background-color: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--outline);
+}
+/* the page itself swaps at once */
+::view-transition-group(root) { animation: none; border-radius: 0; overflow: visible; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+/* sliding pill (src/morph.ts segPill): one highlight that tweens position + size between items */
+.has-pill { position: relative; isolation: isolate; }
+.has-pill::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: -1;
+    width: var(--pill-w, 0px);
+    height: var(--pill-h, 0px);
+    transform: translate(var(--pill-x, 0px), var(--pill-y, 0px));
+    opacity: var(--pill-o, 0);
+    border-radius: 6px;
+    background-color: var(--accent);
+    background-image: var(--btn-grad-primary);
+    box-shadow: var(--shadow-1);
+    pointer-events: none;
+}
+.has-pill.pill-ready::before {
+    transition:
+        transform 420ms cubic-bezier(0.65, 0, 0.35, 1),
+        width 420ms cubic-bezier(0.65, 0, 0.35, 1),
+        height 420ms cubic-bezier(0.65, 0, 0.35, 1),
+        opacity 200ms var(--ease-std);
+}
+.has-pill > button,
+.has-pill > button[aria-pressed="true"],
+.has-pill > button[aria-selected="true"] { background: transparent; background-image: none; }
+@media (prefers-reduced-motion: reduce) { .has-pill.pill-ready::before { transition: none; } }
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
