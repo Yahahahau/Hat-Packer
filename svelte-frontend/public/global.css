@@ -120,12 +120,55 @@ html input[type="checkbox"]:focus-visible {
 	outline-offset: 2px;
 }
 
+/* motion on top of the sprite art (the frames themselves are unchanged):
+   - press: the box sinks a little while held
+   - turn on: the strip plays while the box pops (small overshoot, then settles)
+   - turn off: the strip plays while the box gives a short squeeze
+   - hover (mouse): slight lift */
+html input[type="checkbox"] {
+	transform-origin: 50% 55%;
+	transition: transform var(--dur-press, 120ms) var(--ease-std, ease);
+}
+@media (hover: hover) and (pointer: fine) {
+	html input[type="checkbox"]:enabled:hover { transform: scale(1.06); }
+}
+html input[type="checkbox"]:enabled:active,
+.frame-container:active > input[type="checkbox"].frame-check {
+	transform: scale(0.86);
+	transition-duration: 60ms;
+}
+
 html input[type="checkbox"].ck-play-on {
-	animation: ck-on 0.4s steps(var(--ck-on)) forwards;
+	animation:
+		ck-on 0.42s steps(var(--ck-on)) both,
+		ck-pop-on 0.46s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
 html input[type="checkbox"].ck-play-off {
-	animation: ck-off 0.32s steps(var(--ck-off-steps)) forwards;
+	animation:
+		ck-off 0.34s steps(var(--ck-off-steps)) both,
+		ck-pop-off 0.34s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+@keyframes ck-pop-on {
+	0%   { transform: scale(0.84); }
+	55%  { transform: scale(1.12); }
+	100% { transform: scale(1); }
+}
+
+@keyframes ck-pop-off {
+	0%   { transform: scale(1); }
+	40%  { transform: scale(0.88); }
+	100% { transform: scale(1); }
+}
+
+/* a label beside a checkbox toggles it too: show it */
+label:has(> input[type="checkbox"]) { cursor: pointer; }
+
+@media (prefers-reduced-motion: reduce) {
+	html input[type="checkbox"] { transition: none; }
+	html input[type="checkbox"].ck-play-on,
+	html input[type="checkbox"].ck-play-off { animation: none; }
 }
 
 @keyframes ck-on {

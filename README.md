@@ -152,6 +152,11 @@ But for developers, you need the [Rust](https://www.rust-lang.org/tools/install)
 ### v1.6.1
 - Checkbox resting states are now plain still images from the atlas (checked = last "turn on" frame, unchecked = "turn off idle", white or black by theme). They stay until the next click; the sprite strip is only used while the transition plays.
 
+## v3.2.1 - Checkbox animation polish
+- The checkbox artwork (sprite strip from the atlas) is unchanged; motion is added around it: the box sinks while pressed, pops with a small overshoot when it turns on, gives a short squeeze when it turns off, and lifts slightly on mouse hover.
+- Many boxes changing together (Select all / None / Range, undo) now play as a quick wave in reading order (22 ms apart, whole wave at most 360 ms) instead of all at the same instant.
+- Same behaviour for every checkbox in the app (frame cards, Preview *Smooth scaling*, Settings, XML Inspector, Icongrid). Reduced-motion turns all of it off.
+
 ## v3.2.0 - New icon set (Solar Linear, via SVG Repo)
 - Every icon in the app was replaced by **Solar Linear** icons from SVG Repo: one collection, one 1.5px line style (41 icons). Colours follow the theme.
 - Zoom buttons in the Preview now use magnifier zoom in / zoom out icons.
