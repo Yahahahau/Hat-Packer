@@ -211,6 +211,26 @@ export function isValidFilename(filename: string)
 	return true;
 }
 
+/**
+ * Makes a character name safe to use as a file name.
+ * Characters that no file system accepts (< > : " / \\ | ? * and control codes) are dropped,
+ * as are leading/trailing spaces and trailing dots. Returns '' when nothing usable is left.
+ */
+export function toSafeFilename(name: string): string
+{
+	let out = (name ?? '').replace(filenameReservedRegex(), '').trim().replace(/[. ]+$/, '');
+	if (out.length > 200) out = out.slice(0, 200).trim();
+	if (!isValidFilename(out) || !isValidFilename(out + '.zip')) return '';
+	return out;
+}
+
+/** The distinct characters of `name` that cannot be part of a file name (for the error message). */
+export function badFilenameChars(name: string): string[]
+{
+	return Array.from(new Set((name ?? '').match(filenameReservedRegex()) ?? []))
+		.filter(c => c.charCodeAt(0) >= 32);
+}
+
 export function deferTask(taskFunc: Function, delay:number = 0) {
     setTimeout(taskFunc, delay);
 }

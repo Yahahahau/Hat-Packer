@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { openFileDialog, saveFile } from '../utils'
+    import { openFileDialog, saveFile, toSafeFilename } from '../utils'
     import { arrayBufferToBase64, base64EncArr } from '../b64utils';
     import { onDestroy } from 'svelte';
     import type { Wasm_T } from '../global';
@@ -54,7 +54,7 @@
                 hasPreview = true;
                 loadingDlg.close();
         
-                let iconFilename = `icon-${charname !== undefined ? charname : 'character'}.png`;
+                let iconFilename = `icon-${toSafeFilename(charname) || 'character'}.png`;
                 saveFile(finalImageBytes, iconFilename);
             }
             else

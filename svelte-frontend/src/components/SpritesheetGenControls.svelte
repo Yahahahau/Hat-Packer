@@ -4,7 +4,7 @@
     import { cubicOut, cubicIn } from 'svelte/easing';
     import { sortFilesNaturally, yieldToUI, naturalCompare, findOpaqueBounds } from '../importutils';
     import { readZip, matchAtlas, ZipImportError } from '../zipimport';
-    import { deferTask, getImageDimensions, hashImage, isValidFilename, openFileDialog, removeNumericSuffix, saveFile, uidgen } from '../utils'
+    import { badFilenameChars, deferTask, getImageDimensions, hashImage, openFileDialog, removeNumericSuffix, saveFile, toSafeFilename, uidgen } from '../utils'
     import AnimationView from './AnimationView.svelte';
     import XmlTableView from './XMLTableView.svelte';
     import { SpriteFrameData } from '../spriteframedata';
@@ -514,6 +514,8 @@
         setStatus('info', `Pasted ${plural(items.length)} ${lastSel >= 0 ? 'after frame ' + (lastSel + 1) : 'at the end'}.`);
     }
 
+    let exportName = '';   // character name made safe for file names
+    let exportNote = '';
     let genPercent = 0;
     let progTxt = 'Adding images: 0%';
     let progDlg: HTMLDialogElement = null;
@@ -526,11 +528,20 @@
             return;
         }
 
-        if(!(isValidFilename(charname) && isValidFilename(charname + '.zip')))
+        // the character name is also the file name: characters a file system rejects (? * : / ...) are dropped
+        // instead of refusing the export (the typed name is still used as the frame prefix)
+        const safeName = toSafeFilename(charname);
+        if(!safeName)
         {
-            setStatus('error', 'Please enter a valid filename as the name of your character!');
+            setStatus('error', (charname ?? '').trim() === ''
+                ? 'Please type a character name first - it is used as the file name.'
+                : 'This name cannot be used as a file name. Try letters or numbers.');
             return;
         }
+        exportName = safeName;
+        const dropped = badFilenameChars(charname);
+        const nameNote = dropped.length ? ` ("${dropped.join(' ')}" removed from the file name)` : '';
+        exportNote = nameNote;
 
         if($spriteframes.length <= 0)
         {
@@ -543,7 +554,7 @@
         genPercent = 0;
         progDlg.showModal();
         const { GrowingPacker } = wasm;
-        const growingpacker = GrowingPacker.new(charname, imgSettings.padding);
+        const growingpacker = GrowingPacker.new(exportName, imgSettings.padding);
 
         const n_steps = Array.from($spritesheet_map.entries()).length + $spriteframes.length;
         let curStepNumber = 0;
@@ -657,8 +668,8 @@
             deferTask(()=>{
                 try {
                     const finalImage = growingpacker.make_packed_image();
-                    saveFile(finalImage, charname + '.zip');
-                    setStatus('info', 'Done - ' + charname + '.zip was downloaded.');
+                    saveFile(finalImage, exportName + '.zip');
+                    setStatus('info', 'Done - ' + exportName + '.zip was downloaded.' + exportNote);
                 } catch (err) {
                     console.error(err);
                     setStatus('error', 'Could not generate the spritesheet: ' + err);
@@ -677,8 +688,8 @@
             deferTask(()=>{
                 try {
                     const finalImage = growingpacker.make_img_sequence(imgSettings.uniqueFramesOnly, imgSettings.sequenceFullCanvas);
-                    saveFile(finalImage, charname + '.zip');
-                    setStatus('info', 'Done - ' + charname + '.zip was downloaded.');
+                    saveFile(finalImage, exportName + '.zip');
+                    setStatus('info', 'Done - ' + exportName + '.zip was downloaded.' + exportNote);
                 } catch (err) {
                     console.error(err);
                     setStatus('error', 'Could not generate the PNG sequence: ' + err);

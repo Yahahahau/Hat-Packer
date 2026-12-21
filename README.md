@@ -152,6 +152,12 @@ But for developers, you need the [Rust](https://www.rust-lang.org/tools/install)
 ### v1.6.1
 - Checkbox resting states are now plain still images from the atlas (checked = last "turn on" frame, unchecked = "turn off idle", white or black by theme). They stay until the next click; the sprite strip is only used while the transition plays.
 
+## v3.3.1 - Character name with special characters
+
+- A name such as `body??` no longer blocks export with "Please enter a valid filename". Characters a file system rejects (`? * : / \ | < > "`) are removed from the file name (`body??` becomes `body.zip`), and the "Done" message says what was removed. The typed name is still used as the frame prefix.
+- If nothing usable is left (for example `???`) or the name is empty, the message now says why instead of a generic error.
+- The Icongrid export file name uses the same rule.
+
 ## v3.3.0 - Shape-tween transitions, better Range selection, Copy & Paste
 - **Shape tween** (like a shape tween in Adobe Animate): when a panel or window changes size or place, its box morphs from the old shape to the new one while the content cross-fades (View Transitions API: Chrome / Edge 111+, Safari 18+; older browsers simply switch). Used for: Tablet panel hide / show / larger preview, PC tool windows open / close and the splitter's double-click. Reduced motion turns it off.
 - **Sliding pill**: every "one of several" control uses one highlight that tweens position and size to the new item: Tablet Preview / Selection tabs, phone bottom navigation, Range Select / Deselect (same curve as the Spritesheet / Icongrid tabs).
