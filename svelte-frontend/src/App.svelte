@@ -6,6 +6,10 @@
     import Icon from "./components/Icon.svelte";
     import IcongridGenerator from "./tabs/IcongridGenerator.svelte";
     import SpritesheetGenerator from "./tabs/SpritesheetGenerator.svelte";
+    import SpritesheetGenControls from "./components/SpritesheetGenControls.svelte";
+    import PoseStudio from "./poses/PoseStudio.svelte";
+	import { saveState } from './project/project';
+	import { tabRequest } from './workspace/workspace';
 	import type { Wasm_T } from './global';
 	import { APP_VERSION } from 'virtual:app-version';
 	import { getTheme, applyTheme } from './theme';
@@ -14,6 +18,10 @@
 	let characterName: string;
 
 	let curChoice = "spsh";
+	let rangeSelectionMode = false;
+	// other screens can ask for a tab (Export menu -> Pose Studio)
+	$: if($tabRequest) { curChoice = $tabRequest; tabRequest.set(null); }
+	const SAVE_TEXT = { idle: '', saving: 'Saving...', saved: 'Saved', error: 'Not saved', elsewhere: 'Not saved' };
 	let darkMode = getTheme() === 'dark';
 
 	// sliding highlight behind the mode tabs: measured from the selected tab and tweened to the next one
@@ -60,13 +68,19 @@
 			<img id="brand-logo" src={LOGO_URL} alt="" width="52" height="30" draggable="false" />
 			<div id="brand-text">
 				<h1 id="title">{APP_NAME} <span id="version">v{APP_VERSION}</span></h1>
-				<span id="subtitle">{APP_SUBTITLE}</span>
+				<div id="brand-sub">
+					<span id="subtitle">{APP_SUBTITLE}</span>
+					{#if $saveState.kind !== 'idle'}
+						<span id="save-state" class={$saveState.kind} role="status" title={$saveState.note ?? 'The project is kept on this device'}>{SAVE_TEXT[$saveState.kind]}</span>
+					{/if}
+				</div>
 			</div>
 		</div>
 
 		<div id="app-tabs" role="tablist" aria-label="Mode" use:tabIndicator={curChoice}>
 			<span id="tab-indicator" aria-hidden="true"></span>
 			<AppTab id="spsh" icon="sheet" bind:curChoice={curChoice} text="Spritesheet Generation" shortText="Spritesheet" />
+			<AppTab id="poses" icon="pose" bind:curChoice={curChoice} text="Pose Studio" shortText="Poses" />
 			<AppTab id="icongrid" icon="grid" bind:curChoice={curChoice} text="Icongrid Generation" shortText="Icongrid" />
 		</div>
 
@@ -87,12 +101,17 @@
 	<!-- both modes stay mounted so switching tabs never discards what the user already added -->
 	<div id="tab-container">
 		<div class="pane pane-spsh" hidden={curChoice !== "spsh"}>
-			<SpritesheetGenerator bind:charname={characterName} wasm={wasm} />
+			<SpritesheetGenerator bind:charname={characterName} bind:rangeSelectionMode />
+		</div>
+		<div class="pane pane-poses" hidden={curChoice !== "poses"}>
+			<PoseStudio shown={curChoice === "poses"} bind:charname={characterName} goSprites={() => { curChoice = 'spsh'; }} />
 		</div>
 		<div class="pane pane-icon" hidden={curChoice !== "icongrid"}>
 			<IcongridGenerator bind:charname={characterName} wasm={wasm} />
 		</div>
 	</div>
+	<!-- logic + dialogs + status toast: outside the panes, so they work in every tab -->
+	<SpritesheetGenControls bind:rangeSelectionMode bind:charname={characterName} wasm={wasm} />
 </main>
 {/if}
 
@@ -167,6 +186,13 @@
 		color: var(--text-muted);
 	}
 
+	#brand-sub { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+	#save-state { font-size: 0.72rem; color: var(--text-muted); display: inline-flex; align-items: center; gap: 5px; }
+	#save-state::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--success); transition: background-color 200ms; }
+	#save-state.saving::before { background: var(--border-strong); }
+	#save-state.error, #save-state.elsewhere { color: var(--danger); }
+	#save-state.error::before, #save-state.elsewhere::before { background: var(--danger); }
+
 	#app-tabs {
 		position: relative;
 		display: flex;
@@ -176,7 +202,7 @@
 		border: 1px solid var(--border);
 		border-radius: var(--r-ctl);
 		flex: 0 1 auto;
-		max-width: 520px;
+		max-width: 640px;
 	}
 
 	#tab-indicator {

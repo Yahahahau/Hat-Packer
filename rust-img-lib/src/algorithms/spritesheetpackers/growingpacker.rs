@@ -95,7 +95,8 @@ pub struct GrowingPacker
     frame_image_cache: ImageCache,
     frames: HashMap<u64, Vec<FrameInfo>>,
     _spritesheet_store: HashMap<String, image::DynamicImage>,
-    _frame_count: usize
+    _frame_count: usize,
+    _placement: Option<utils::Placement>
 }
 
 #[wasm_bindgen]
@@ -109,8 +110,16 @@ impl GrowingPacker
             frame_image_cache: ImageCache::new(),
             frames: HashMap::new(),
             _spritesheet_store: HashMap::new(),
-            _frame_count: 0
+            _frame_count: 0,
+            _placement: None
         }
+    }
+
+    /// Smooth scaling with an exact position for the frames added next (texture size for V-Slice etc.).
+    /// output pixel = input pixel * scale + shift. Without this call, resized frames keep hard pixels.
+    pub fn set_placement(&mut self, scale_x: f32, scale_y: f32, shift_x: f32, shift_y: f32)
+    {
+        self._placement = Some(utils::Placement { scale_x, scale_y, shift_x, shift_y });
     }
 
     pub fn add_image_to_store(&mut self, img_key: String, img_data: Vec<u8>)
@@ -238,7 +247,7 @@ impl GrowingPacker
         clip_to_bbox: bool
     )
     {
-        let true_img = transform_image(frame_img, transform);
+        let true_img = transform_image(frame_img, transform, self._placement);
         let (imghash, (left, top, _right, _bottom)) = self.frame_image_cache.add_image(
             true_img,
             self.img_padding,
@@ -687,5 +696,23 @@ mod tests {
         let mut gp = GrowingPacker::new("c".to_string(), 0);
         gp.add_single_frame_cropped(sprite(10, 10, 2, 2, 8, 8), "x".to_string(), 8, 8, 50, 50, 2, 2, false, false, 0, 0, 10, 10, true);
         let _ = gp.make_packed_image();
+    }
+
+    #[test]
+    fn smooth_scaling_keeps_the_exact_position_and_has_no_dark_fringe() {
+        // a white square 40..80 on a transparent (black) 120 px canvas, stored at 50 % and shifted by half a pixel
+        let mut img = image::RgbaImage::new(120, 120);
+        for y in 40..80 { for x in 40..80 { img.put_pixel(x, y, image::Rgba([255, 255, 255, 255])); } }
+        let p = utils::Placement { scale_x: 0.5, scale_y: 0.5, shift_x: 0.5, shift_y: 0.0 };
+        let out = utils::resample(&DynamicImage::ImageRgba8(img), 61, 60, p).to_rgba8();
+        let (mut sum, mut mx, mut my) = (0f32, 0f32, 0f32);
+        for (x, y, c) in out.enumerate_pixels() {
+            if c.0[3] > 0 { assert!(c.0[0] > 250, "dark fringe at {x},{y}: {:?}", c.0); }
+            let a = c.0[3] as f32;
+            sum += a; mx += a * (x as f32 + 0.5); my += a * (y as f32 + 0.5);
+        }
+        assert!((mx / sum - 30.5).abs() < 0.02, "x {}", mx / sum);
+        assert!((my / sum - 30.0).abs() < 0.02, "y {}", my / sum);
+        assert!((sum / 255.0 - 400.0).abs() < 2.0);   // 20 x 20 px stay 20 x 20 px
     }
 }

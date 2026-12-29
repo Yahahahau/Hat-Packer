@@ -31,6 +31,8 @@
     --backdrop: rgba(6, 7, 9, 0.62);
     --checker-a: #1c1d21;
     --checker-b: #232429;
+    --stage-a: #4a4e58; --stage-b: #525661;   /* Pose Studio stage: mid grey, so black outlines AND light colours show */
+    --stage-line: #a7abb6;
     --overlay-bg: rgba(26, 27, 31, 0.92);   /* small chips on top of the preview */
 
     /* ---- design system (shared by every layout and component) ---- */
@@ -137,6 +139,8 @@
     --backdrop: rgba(28, 32, 40, 0.32);
     --checker-a: #ffffff;
     --checker-b: #eff1f4;
+    --stage-a: #ffffff; --stage-b: #eff1f4;
+    --stage-line: #8d949f;
     --overlay-bg: rgba(255, 255, 255, 0.94);
 
     --btn-face: #ffffff;

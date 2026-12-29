@@ -1,11 +1,13 @@
 import { writable, get } from 'svelte/store';
 import { spriteframes, spritesheet_map } from './stores';
 import type { SpriteFrameData } from './spriteframedata';
+import { poseState } from './poses/model';
+import type { PoseState } from './poses/model';
 
 // Undo / Redo for everything that changes the frame list (import, delete, clone, order, prefix, XML edits).
 // A snapshot is the frame list (cloned frame objects; File references are shared, not copied) plus
-// the spritesheet usage map. Selection-only changes are not part of the history.
-type Snap = { frames: SpriteFrameData[]; sheets: Map<string, [string, number]>; label: string };
+// the spritesheet usage map and the Pose Studio settings (positions, names, export options). Selection-only changes are not part of the history.
+type Snap = { frames: SpriteFrameData[]; sheets: Map<string, [string, number]>; poses: PoseState; label: string };
 
 const LIMIT = 40;
 let past: Snap[] = [];
@@ -28,7 +30,7 @@ function snap(label: string): Snap
 {
     const sheets = new Map<string, [string, number]>();
     get(spritesheet_map).forEach((v, k) => sheets.set(k, [ v[0], v[1] ]));
-    return { frames: get(spriteframes).map((f) => f.clone()), sheets, label };
+    return { frames: get(spriteframes).map((f) => f.clone()), sheets, poses: get(poseState), label };   // poseState is replaced on every change, never mutated
 }
 
 function sig(frames: SpriteFrameData[]): string
@@ -40,6 +42,7 @@ function restore(s: Snap)
 {
     spritesheet_map.set(new Map(Array.from(s.sheets.entries()).map(([ k, v ]) => [ k, [ v[0], v[1] ] as [string, number] ])));
     spriteframes.set(s.frames.map((f) => f.clone()));
+    poseState.set(s.poses);
 }
 
 /** Call BEFORE a change to the frame list. */

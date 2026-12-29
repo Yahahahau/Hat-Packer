@@ -1,5 +1,6 @@
 import { writable } from 'svelte/store';
 import { persisted } from '../persist';
+import type { CharResult } from '../poses/charexport';
 
 // The workspace API: SpritesheetGenControls owns the real logic (import, edit, export, dialogs) and
 // publishes it here. The three device layouts (PC / Tablet / Mobile) only build their own UI on top
@@ -36,6 +37,13 @@ export interface WsApi {
     exportXML(): void;
     exportSequence(): void;
 
+    /** project: autosaved on this device, or kept as a file */
+    newProject(): void;
+    openProject(): void;
+    saveProject(): void;
+    /** PNG + XML + character file for an engine (Pose Studio). null = failed, the reason is in the status toast */
+    exportCharacter(): Promise<CharResult | null>;
+
     undo(): void;
     redo(): void;
 }
@@ -48,6 +56,7 @@ export const wsApi = writable<WsApi>({
     selectAll: noop, selectRange: noop, openPrefix: noop, cloneSelection: noop, deleteSelection: noop,
     move: noop, sortByName: noop, openXML: noop, openAnimation: noop, openSettings: noop,
     exportXML: noop, exportSequence: noop, undo: noop, redo: noop,
+    newProject: noop, openProject: noop, saveProject: noop, exportCharacter: async () => null,
 });
 
 // ---- window / panel state, remembered per layout ----
@@ -59,3 +68,9 @@ export const tabletPanel = persisted<{ open: boolean; tab: 'preview' | 'selectio
 export const pcDockWidth = persisted<number | null>('pc.dockWidth', null);
 // Preview: smooth (bilinear) or hard-edged (pixel art) scaling. Display only, shared by every preview.
 export const previewSmooth = persisted<boolean>('preview.smooth', true);
+
+// Pose Studio: view options, remembered
+export const poseView = persisted<{ ghost: number; mini: boolean; mode: 'game' | 'side' | 'over'; play: boolean }>('pose.view', { ghost: 40, mini: true, mode: 'game', play: true });
+
+/** Ask the app to show another tab. */
+export const tabRequest = writable<'spsh' | 'poses' | 'icongrid' | null>(null);

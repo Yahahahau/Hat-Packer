@@ -40,6 +40,12 @@
 
     .t-short { display: none; }
 
+    /* 11 inch tablets: three tabs, name and theme fit on one row */
+    @media screen and (min-width: 901px) and (max-width: 1320px) {
+        .t-full { display: none; }
+        .t-short { display: inline; }
+    }
+
     /* phones: tabs share the row and shorten instead of pushing the page wider */
     @media screen and (max-width: 560px) {
         .app-tab {

@@ -152,6 +152,24 @@ But for developers, you need the [Rust](https://www.rust-lang.org/tools/install)
 ### v1.6.1
 - Checkbox resting states are now plain still images from the atlas (checked = last "turn on" frame, unchecked = "turn off idle", white or black by theme). They stay until the next click; the sprite strip is only used while the transition plays.
 
+## v3.4.0 - Pose Studio, V-Slice export, autosave
+
+**Pose Studio** (new tab, phone / tablet / PC)
+- Every animation prefix becomes a pose; its name in the game (`idle`, `singLEFT`, `singUPmiss`, ...) is detected and can be changed.
+- The picked pose is shown over a ghost of the reference pose. Drag it into place, nudge it by 1 px, or use **Align feet**. All of it can be undone.
+- **Mini preview**: a floating window that pops up with the picked pose and follows it live. Drag it anywhere, resize it from any edge or corner, pinch it, double-tap for big / small. *Game* plays idle, pose, idle (a wrong position shows as a jump), *Side* puts two poses on the same floor, *Overlay* stacks them.
+
+**Character export** for V-Slice, Psych Engine and Codename Engine: PNG + XML + character file in the right folders.
+- Empty canvas around the character is cut off, so V-Slice stands it on its feet (V-Slice uses the bottom centre of the frame canvas). The cut distance goes into the offsets, so poses stay where they were.
+- Texture quality *Auto* keeps the sheet within 4096 px where possible and raises `scale` by the same factor: same size in the game, less memory. Scaling is sub-pixel exact and alpha-weighted (`resample` in `rust-img-lib/src/utils.rs`).
+- A prefix that is also the start of another one (`idle` / `idle alt`) is written as `idle0`, so frames never mix.
+- Checks for missing poses, double names and sheets that are too large.
+- Formats follow the engine sources: V-Slice `CharacterData.hx` (1.0.x), Psych `Character.hx`, Codename `Character.hx`.
+
+**Autosave and project files**
+- The project (frames, order, prefixes, poses, settings) is saved on this device a moment after every change and opens again next time. Nothing is uploaded. If two tabs are open, only the newer one saves.
+- *Save project file* / *Open project file* (`.hatpacker.zip`) moves a project to another device or a teammate. *New project* can be undone.
+
 ## v3.3.1 - Character name with special characters
 
 - A name such as `body??` no longer blocks export with "Please enter a valid filename". Characters a file system rejects (`? * : / \ | < > "`) are removed from the file name (`body??` becomes `body.zip`), and the "Done" message says what was removed. The typed name is still used as the frame prefix.

@@ -56,3 +56,10 @@ When adding an icon, take it from the same collection (search SVG Repo with coll
 | `zoom-out` | magnifer-zoom-out | [524711](https://www.svgrepo.com/svg/524711/magnifer-zoom-out/) |
 | `clipboard` | clipboard | [524015](https://www.svgrepo.com/svg/524015/clipboard/) |
 | `paste` | clipboard-add | [524011](https://www.svgrepo.com/svg/524011/clipboard-add/) |
+| `save` | diskette | [524501](https://www.svgrepo.com/svg/524501/diskette/) |
+| `folder` | folder-open | [524571](https://www.svgrepo.com/svg/524571/folder-open/) |
+| `pose` | running-2 | [524928](https://www.svgrepo.com/svg/524928/running-2/) |
+| `align-feet` | align-bottom | [525217](https://www.svgrepo.com/svg/525217/align-bottom/) |
+| `pip` | pip | [524820](https://www.svgrepo.com/svg/524820/pip/) |
+| `file-new` | document-add | [524027](https://www.svgrepo.com/svg/524027/document-add/) |
+| `restart` | restart | [524882](https://www.svgrepo.com/svg/524882/restart/) |

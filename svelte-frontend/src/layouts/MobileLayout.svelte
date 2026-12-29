@@ -6,7 +6,7 @@
     import Modal from '../components/Modal.svelte';
     import FrameGrid from '../workspace/FrameGrid.svelte';
     import SelectionPanel from '../workspace/SelectionPanel.svelte';
-    import { wsApi } from '../workspace/workspace';
+    import { wsApi, tabRequest } from '../workspace/workspace';
     import { historyState } from '../history';
     import { segPill } from '../morph';
 
@@ -60,6 +60,8 @@
         <button class="btn-primary" on:click={() => fromSheet(api.addPNGs)}><Icon name="image-plus" /> Add PNGs</button>
         <button on:click={() => fromSheet(api.addZip)}><Icon name="archive" /> Add ZIP</button>
         <button on:click={() => fromSheet(api.addSpritesheet)}><Icon name="sheet" /> Add Spritesheet + XML</button>
+        <button on:click={() => fromSheet(api.openProject)}><Icon name="folder" /> Open project file</button>
+        <button on:click={() => fromSheet(api.newProject)}><Icon name="file-new" /> New project</button>
     </div>
 </Modal>
 
@@ -82,6 +84,8 @@
     <div class="sheet-list">
         <button class="btn-primary" disabled={api.frameCount < 1 || api.busy || !hasName} on:click={() => fromSheet(api.exportXML)}><Icon name="code" /> Generate spritesheet + XML</button>
         <button disabled={api.frameCount < 1 || api.busy || !hasName} on:click={() => fromSheet(api.exportSequence)}><Icon name="film" /> Generate PNG sequence</button>
+        <button disabled={api.frameCount < 1} on:click={() => fromSheet(() => tabRequest.set('poses'))}><Icon name="pose" /> Character for V-Slice, Psych...</button>
+        <button disabled={api.frameCount < 1} on:click={() => fromSheet(api.saveProject)}><Icon name="save" /> Save project file</button>
         <button on:click={() => fromSheet(api.openSettings)}><Icon name="settings" /> Export settings (trim, padding, ...)</button>
     </div>
 </Modal>

@@ -8,7 +8,7 @@
     import PreviewPane from '../workspace/PreviewPane.svelte';
     import PreviewEmpty from '../workspace/PreviewEmpty.svelte';
     import SelectionPanel from '../workspace/SelectionPanel.svelte';
-    import { wsApi, tabletPanel } from '../workspace/workspace';
+    import { wsApi, tabletPanel, tabRequest } from '../workspace/workspace';
     import { historyState } from '../history';
     import { orient } from '../device';
     import { morph, segPill } from '../morph';
@@ -37,6 +37,8 @@
             <button on:click={api.addPNGs}><Icon name="image-plus" /> PNG frames</button>
             <button on:click={api.addZip}><Icon name="archive" /> ZIP of frames</button>
             <button on:click={api.addSpritesheet}><Icon name="sheet" /> Spritesheet + XML</button>
+            <button on:click={api.openProject}><Icon name="folder" /> Open project file</button>
+            <button on:click={api.newProject}><Icon name="file-new" /> New project</button>
         </DropUpMenu>
         <div class="count"><span class="num">{api.frameCount}</span> <span class="muted">frames</span> <span class="dot">·</span> <span class="num">{api.selectedCount}</span> <span class="muted">selected</span></div>
         <div class="right">
@@ -48,6 +50,8 @@
             <DropUpMenu buttonText={api.busy ? 'Working' : 'Export'} icon="download" primary={true} disabled={api.busy || api.frameCount < 1} direction="down" align="right">
                 <button on:click={api.exportXML}><Icon name="code" /> Spritesheet + XML</button>
                 <button on:click={api.exportSequence}><Icon name="film" /> PNG sequence</button>
+                <button on:click={() => tabRequest.set('poses')}><Icon name="pose" /> Character for V-Slice, Psych...</button>
+                <button on:click={api.saveProject}><Icon name="save" /> Save project file</button>
                 <button on:click|stopPropagation={api.openSettings}><Icon name="settings" /> Export settings</button>
             </DropUpMenu>
         </div>

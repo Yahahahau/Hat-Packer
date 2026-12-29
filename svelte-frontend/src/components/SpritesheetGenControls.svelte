@@ -15,6 +15,11 @@
     import Icon from './Icon.svelte';
     import { wsApi } from '../workspace/workspace';
     import { recordHistory, beginPending, endPending, undo, redo } from '../history';
+    import { onMount } from 'svelte';
+    import { get } from 'svelte/store';
+    import { clearProject, makeProjectFile, openProjectFile, restoreAutosave, scheduleSave } from '../project/project';
+    import { carryPose, poses, poseState, refOf } from '../poses/model';
+    import { buildCharacter } from '../poses/charexport';
     import type { GrowingPacker } from '../../../rust-img-lib/Cargo.toml';
 
     export let wasm: Wasm_T;
@@ -182,6 +187,8 @@
         }
         importing = true;
         try {
+            // a saved project is a ZIP too: open it as a project instead of importing its images as new frames
+            if(await tryOpenProject(zipFile)) return;
             const res = await readZip(zipFile, (m) => setStatus('info', m));
             const notes = [ ...res.warnings ];
             const skipped = [ ...res.skipped ];
@@ -343,6 +350,13 @@
         // for each selected, change it's animation prefix
         if(!$spriteframes.some((f) => f.selected)) return;
         recordHistory('Set animation prefix');
+        // a whole animation that only gets a new name keeps its Pose Studio position
+        const olds = new Set($spriteframes.filter((f) => f.selected).map((f) => f.animationPrefix));
+        if(olds.size === 1)
+        {
+            const old = Array.from(olds)[0];
+            if($spriteframes.every((f) => f.selected || f.animationPrefix !== old)) carryPose(old, prefix);
+        }
         for(let i = 0; i < $spriteframes.length; i++)
         {
             let spr = $spriteframes[i];
@@ -714,6 +728,92 @@
     }
 
 
+    // ---------- project: autosave, project file, new ----------
+    let restored = false;
+    onMount(async () => {
+        const r = await restoreAutosave();
+        if(r)
+        {
+            // frames added while the saved project was still loading win (nothing is replaced behind the user's back)
+            if(r.name && !charname) charname = r.name;
+            applySettings(r.settings);
+            if(r.frames > 0) setStatus('info', `Welcome back! Your last project is open again (${plural(r.frames)}).` + (r.lost ? ` ${r.lost} could not be read.` : ''));
+        }
+        restored = true;
+    });
+    function applySettings(o: any)
+    {
+        if(!o || typeof o !== 'object') return;
+        const next = { ...imgSettings };
+        for(const k of Object.keys(next)) if(typeof o[k] === typeof next[k]) next[k] = o[k];
+        imgSettings = next;
+    }
+    // every change is written to this device shortly after it happened
+    $: if(restored) { $spriteframes; $poseState; scheduleSave(charname, { ...imgSettings }); }
+
+    function newProject()
+    {
+        if($spriteframes.length === 0 && !charname) { setStatus('info', 'This is already an empty project.'); return; }
+        recordHistory('New project');
+        clearProject();
+        charname = '';
+        setStatus('info', 'New project started. Undo brings the frames back.');
+    }
+    async function saveProject()
+    {
+        if($spriteframes.length === 0) { setStatus('error', 'There is nothing to save yet.'); return; }
+        try {
+            setStatus('info', 'Saving the project file...');
+            const { bytes, fileName } = await makeProjectFile(charname, { ...imgSettings }, toSafeFilename(charname));
+            saveFile(bytes, fileName);
+            setStatus('info', `${fileName} was downloaded. "Open project" brings everything back on any device.`);
+        } catch (err) { console.error(err); setStatus('error', 'Could not save the project file: ' + err); }
+    }
+    async function tryOpenProject(f: File): Promise<boolean>
+    {
+        const r = await openProjectFile(f, () => { if($spriteframes.length) recordHistory('Open project'); });
+        if(!r) return false;
+        charname = r.name;
+        applySettings(r.settings);
+        setStatus(r.lost ? 'error' : 'info', `Opened ${f.name} (${plural(r.frames)}).` + (r.lost ? ` ${r.lost} could not be read.` : ''));
+        return true;
+    }
+    async function onProjectPicked(e: Event)
+    {
+        const f = (e.target as HTMLInputElement).files?.[0];
+        if(!f || importing) return;
+        importing = true;
+        try { if(!(await tryOpenProject(f))) setStatus('error', 'This is not a Hat Packer project file. Use "Add ZIP" for a ZIP of images.'); }
+        catch (err) { console.error(err); setStatus('error', err instanceof Error ? err.message : String(err)); }
+        finally { importing = false; }
+    }
+
+    // ---------- character export (Pose Studio) ----------
+    async function exportCharacter()
+    {
+        if(busy) return null;
+        const list = get(poses), st = get(poseState), ref = refOf(list, st);
+        if(!ref) { setStatus('error', 'Please add some images/spritesheets!'); return null; }
+        if(!(charname ?? '').trim()) { setStatus('error', 'Please type a character name first - it is used as the file name.'); return null; }
+        busy = true;
+        genPercent = 0; progTxt = 'Preparing...';
+        setStatus('', '');
+        progDlg.showModal();
+        try {
+            const res = await buildCharacter(wasm, list, ref, $spritesheet_map, { ...st.char, title: charname, padding: imgSettings.padding }, $spriteframes, (p, t) => { genPercent = p; progTxt = t; });
+            saveFile(res.zip, res.fileName);
+            setStatus('info', `Done - ${res.fileName} was downloaded.`);
+            return res;
+        } catch (err) {
+            console.error(err);
+            setStatus('error', 'Could not export the character: ' + (err instanceof Error ? err.message : err));
+            return null;
+        } finally {
+            progDlg.close();
+            busy = false;
+        }
+    }
+
     // publish the workspace API: the device layouts call these, the logic stays here
     const ZIP_ACCEPT = '.zip,application/zip,application/x-zip-compressed';
     $: wsApi.set({
@@ -734,6 +834,8 @@
         openSettings: () => { settingsModalShown = true; },
         exportXML: () => { addImagesToPacker(generateSpritesheetXML).then(() => {}); },
         exportSequence: () => { addImagesToPacker(generateImageSequence).then(() => {}); },
+        newProject, saveProject, exportCharacter,
+        openProject: () => openFileDialog(onProjectPicked, ZIP_ACCEPT, false),
         undo: doUndo, redo: doRedo,
     });
 

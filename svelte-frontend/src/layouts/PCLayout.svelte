@@ -9,7 +9,7 @@
     import PreviewPane from '../workspace/PreviewPane.svelte';
     import PreviewEmpty from '../workspace/PreviewEmpty.svelte';
     import SelectionPanel from '../workspace/SelectionPanel.svelte';
-    import { wsApi, pcWindows, pcDockWidth } from '../workspace/workspace';
+    import { wsApi, pcWindows, pcDockWidth, tabRequest } from '../workspace/workspace';
     import { historyState } from '../history';
     import { morph } from '../morph';
 
@@ -54,6 +54,11 @@
             <button class="with-icon" disabled={api.importing} on:click={api.addPNGs}><Icon name="image-plus" size={18} /> Add PNGs</button>
             <button class="with-icon" disabled={api.importing} on:click={api.addZip}><Icon name="archive" size={18} /> ZIP</button>
             <button class="with-icon" on:click={api.addSpritesheet}><Icon name="sheet" size={18} /> Spritesheet</button>
+            <div class="proj"><DropUpMenu buttonText="Project" icon="folder" direction="down">
+                <button on:click={api.openProject}><Icon name="folder" /> Open project file</button>
+                <button disabled={api.frameCount < 1} on:click={api.saveProject}><Icon name="save" /> Save project file</button>
+                <button on:click={api.newProject}><Icon name="file-new" /> New project</button>
+            </DropUpMenu></div>
         </div>
 
         <div class="tb-group">
@@ -70,6 +75,7 @@
             <DropUpMenu buttonText={api.busy ? 'Working...' : 'Export'} icon="download" primary={true} disabled={api.busy || api.frameCount < 1} direction="down" align="right">
                 <button on:click={api.exportXML}><Icon name="code" /> Spritesheet + XML</button>
                 <button on:click={api.exportSequence}><Icon name="film" /> PNG sequence</button>
+                <button on:click={() => tabRequest.set('poses')}><Icon name="pose" /> Character for V-Slice, Psych...</button>
                 <button on:click|stopPropagation={api.openSettings}><Icon name="settings" /> Export settings</button>
             </DropUpMenu>
         </div>
@@ -106,6 +112,8 @@
 </div>
 
 <style>
+    /* narrow windows: the Project menu shrinks to its icon, so the toolbar stays on one row */
+    @media (max-width: 1240px) { .proj :global(.dropup > button > span) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
     .pc {
         flex: 1 1 auto;
         min-height: 0;
