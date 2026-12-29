@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Check from './Check.svelte';
     import Modal from "./Modal.svelte";
     import { soundEnabled, playUiSound } from '../sounds';
     import { deviceChoice } from '../device';
@@ -82,7 +83,7 @@
                 Sound
             </legend>
             <label for="ui-sound">
-                <input type="checkbox" id="ui-sound" bind:checked={$soundEnabled} on:change={() => playUiSound('normal')}>
+                <Check id="ui-sound" bind:checked={$soundEnabled} on:change={() => playUiSound('normal')} />
                 Button click sounds
             </label>
         </fieldset>
@@ -120,7 +121,7 @@
             </label>
     
             <label for="use-prefix-on-existing-xmls">
-                <input bind:checked={settings.usePrefixOnXMLFrames} type="checkbox" name="use-prefix-on-existing-xmls" id="use-prefix-on-existing-xmls">
+                <Check bind:checked={settings.usePrefixOnXMLFrames} name="use-prefix-on-existing-xmls" id="use-prefix-on-existing-xmls" />
                 Use Prefix even if frame is imported from existing Spritesheet
             </label>
             <label for="n-trim-chars-xml">
@@ -133,7 +134,7 @@
                 Image Sequence Generation
             </legend>
             <label for="img-seq-gen">
-                <input bind:checked={settings.uniqueFramesOnly} type="checkbox" name="img-seq-gen" id="img-seq-gen">
+                <Check bind:checked={settings.uniqueFramesOnly} name="img-seq-gen" id="img-seq-gen" />
                 Only export Unique Frames when exporting as Image Sequence
             </label>
         </fieldset>

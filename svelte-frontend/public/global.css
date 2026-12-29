@@ -60,122 +60,17 @@ button {
 }
 
 
-/* ---------- Animated checkbox (sprite strip made from assets-src/checkbox/checkbox-atlas.*) ----------
-   strip = 18 "turn on" frames, then the "turn off" frames. Resting states: checked = cell --ck-on,
-   unchecked = last cell (--ck-off). On change, src/animcheck.ts adds .ck-play-on / .ck-play-off for one run.
-   White box in dark mode, black box in light mode. */
+/* ---------- Checkbox (drawn by src/components/Check.svelte) ---------- */
 :root {
 	--ck: 24px;
-	--ck-n: 30;          /* cells in the strip */
-	--ck-on: 17;         /* resting "checked" cell */
-	--ck-off: 29;        /* resting "unchecked" cell */
-	--ck-off-start: 18;  /* first cell of the turn-off animation */
-	--ck-off-steps: 11;  /* = --ck-off - --ck-off-start */
-	--ck-img: url("assets/icons/checkbox/strip-dark.png");
-	/* resting states are plain still images from the atlas: they stay until the next click */
-	--ck-still-on: url("assets/icons/checkbox/still-on.png");
-	--ck-still-off: url("assets/icons/checkbox/still-off-white.png");
+	--ck-on: #3080f8;
+	--ck-line: #93a1af;
+	--ck-face: #2a313a;
 }
 :root.light-mode, .light-mode {
-	--ck-n: 34;
-	--ck-off: 33;
-	--ck-off-steps: 15;
-	--ck-img: url("assets/icons/checkbox/strip-light.png");
-	--ck-still-off: url("assets/icons/checkbox/still-off-black.png");
-}
-
-html input[type="checkbox"] {
-	-webkit-appearance: none;
-	appearance: none;
-	flex: none;
-	width: var(--ck);
-	height: var(--ck);
-	margin: 0;
-	padding: 0;
-	border: 0;
-	border-radius: 6px;
-	background-color: transparent;
-	background-image: var(--ck-still-off);
-	background-repeat: no-repeat;
-	background-size: 100% 100%;
-	background-position: 0 0;
-	box-shadow: none;
-	cursor: pointer;
-}
-
-html input[type="checkbox"]:checked {
-	background-image: var(--ck-still-on);
-}
-
-/* only while the transition runs, the sprite strip replaces the still image */
-html input[type="checkbox"].ck-play-on,
-html input[type="checkbox"].ck-play-off {
-	background-image: var(--ck-img);
-	background-size: calc(var(--ck) * var(--ck-n)) var(--ck);
-}
-
-html input[type="checkbox"]:focus-visible {
-	outline: 2px solid var(--accent);
-	outline-offset: 2px;
-}
-
-/* motion on top of the sprite art (the frames themselves are unchanged):
-   - press: the box sinks a little while held
-   - turn on: the strip plays while the box pops (small overshoot, then settles)
-   - turn off: the strip plays while the box gives a short squeeze
-   - hover (mouse): slight lift */
-html input[type="checkbox"] {
-	transform-origin: 50% 55%;
-	transition: transform var(--dur-press, 120ms) var(--ease-std, ease);
-}
-@media (hover: hover) and (pointer: fine) {
-	html input[type="checkbox"]:enabled:hover { transform: scale(1.06); }
-}
-html input[type="checkbox"]:enabled:active,
-.frame-container:active > input[type="checkbox"].frame-check {
-	transform: scale(0.86);
-	transition-duration: 60ms;
-}
-
-html input[type="checkbox"].ck-play-on {
-	animation:
-		ck-on 0.42s steps(var(--ck-on)) both,
-		ck-pop-on 0.46s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-
-html input[type="checkbox"].ck-play-off {
-	animation:
-		ck-off 0.34s steps(var(--ck-off-steps)) both,
-		ck-pop-off 0.34s cubic-bezier(0.4, 0, 0.2, 1) both;
-}
-
-@keyframes ck-pop-on {
-	0%   { transform: scale(0.84); }
-	55%  { transform: scale(1.12); }
-	100% { transform: scale(1); }
-}
-
-@keyframes ck-pop-off {
-	0%   { transform: scale(1); }
-	40%  { transform: scale(0.88); }
-	100% { transform: scale(1); }
+	--ck-line: #728090;
+	--ck-face: #ffffff;
 }
 
 /* a label beside a checkbox toggles it too: show it */
-label:has(> input[type="checkbox"]) { cursor: pointer; }
-
-@media (prefers-reduced-motion: reduce) {
-	html input[type="checkbox"] { transition: none; }
-	html input[type="checkbox"].ck-play-on,
-	html input[type="checkbox"].ck-play-off { animation: none; }
-}
-
-@keyframes ck-on {
-	from { background-position: 0 0; }
-	to   { background-position: calc(var(--ck) * var(--ck-on) * -1) 0; }
-}
-
-@keyframes ck-off {
-	from { background-position: calc(var(--ck) * var(--ck-off-start) * -1) 0; }
-	to   { background-position: calc(var(--ck) * var(--ck-off) * -1) 0; }
-}
+label:has(> .ck) { cursor: pointer; }

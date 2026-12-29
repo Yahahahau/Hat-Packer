@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Check from '../components/Check.svelte';
     import { AnimationController } from '../animationcontroller';
     import { onMount, tick } from "svelte";
     import Icon from "../components/Icon.svelte";
@@ -437,7 +438,7 @@
                     <input type="number" name="fps" id="{idp}fps" min="1" max="120" bind:value={animController.fps} />
                 </label>
                 <label class="check" for="{idp}smooth" title="Off: hard pixel edges (pixel art). Display only.">
-                    <input type="checkbox" id="{idp}smooth" bind:checked={$previewSmooth} />
+                    <Check id="{idp}smooth" bind:checked={$previewSmooth} />
                     <span>Smooth scaling</span>
                 </label>
             {/if}

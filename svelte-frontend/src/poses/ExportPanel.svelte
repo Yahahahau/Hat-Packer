@@ -1,5 +1,6 @@
 <!-- Engine export: checks, V-Slice optimization, then one button. PC / Tablet side panel, phone sheet. -->
 <script lang="ts">
+    import Check from '../components/Check.svelte';
     import Icon from '../components/Icon.svelte';
     import { segPill } from '../morph';
     import { recordHistory } from '../history';
@@ -83,7 +84,7 @@
         </div>
     </div>
 
-    <label class="check" for="char-pixel"><input type="checkbox" id="char-pixel" checked={c.pixel} on:change={(e) => set({ pixel: e.currentTarget.checked }, 'Pixel art')} /> Pixel art (hard edges)</label>
+    <label class="check" for="char-pixel"><Check id="char-pixel" checked={c.pixel} on:change={(e) => set({ pixel: e.currentTarget.checked }, 'Pixel art')} /> Pixel art (hard edges)</label>
 
     <label class="field"><span class="lbl">Health icon</span>
         <input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="face (default icon)" value={c.icon} on:change={(e) => set({ icon: e.currentTarget.value.trim() }, 'Health icon')} />

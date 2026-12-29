@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Check from './Check.svelte';
     import { onMount } from 'svelte';
     import type { SpriteFrameData } from '../spriteframedata';
     import { AnimationController } from '../animationcontroller';
@@ -180,7 +181,7 @@
             Rendering Error!
             Please use a browser that supports canvas rendering! (like Chrome or Firefox)
         </canvas>
-        <input bind:this={checkEl} class="frame-check" type="checkbox" name="selected-chkbox" id="selected-chkbox" checked={frameInfo.selected} tabindex="-1" />
+        <span class="frame-check" class:on={frameInfo.selected}><Check bind:el={checkEl} name="selected-chkbox" checked={frameInfo.selected} tabindex={-1} /></span>
         <button type="button" class="frame-delete" title="Delete frame" aria-label="Delete frame" on:click|stopPropagation={()=>{ onDelete(frameInfo) }}>
             <Icon name="trash" size={17} />
         </button>
@@ -288,11 +289,11 @@
         --ck: 21px;
         margin: 0;
         pointer-events: none;
-        opacity: 0.38;
-        transition: opacity var(--dur-hover) var(--ease-std);
+        opacity: 0.7;
+        transition: opacity var(--dur-hover) var(--ease-std) 0.3s;   /* fades back only after the tick has gone */
     }
-    .frame-container:hover .frame-check { opacity: 0.8; }
-    .frame-check:checked, .frame-container:hover .frame-check:checked { opacity: 1; }
+    .frame-container:hover .frame-check { opacity: 1; transition-delay: 0s; }
+    .frame-check.on, .frame-container:hover .frame-check.on { opacity: 1; transition-delay: 0s; }
 
     /* delete: just the icon. Mouse: appears with the pointer. Touch: always there, quiet. */
     .frame-delete.frame-delete {

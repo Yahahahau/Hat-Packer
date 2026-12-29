@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Check from './Check.svelte';
     import Icon from './Icon.svelte';
     import Modal from "./Modal.svelte";
     import type { SpriteFrameData } from "../spriteframedata";
@@ -249,24 +250,9 @@
 
         showGroupChangeModal = false; // close modal
 
-        const getCheckBox = (childElems: HTMLCollection) => { // helper to get checkbox element of a row
-            for (const kid of childElems) {
-                if(kid.children.length === 1)
-                {
-                    return kid.children[0];
-                }
-            }
-            return null;
-        };
-        
         for (const rowIndex of selectedRows) {
-            const _row = rows[rowIndex];
-            const chkbx = getCheckBox(_row.children);
-            if(chkbx)
-            {
-                const checkboxElem: HTMLInputElement = chkbx as HTMLInputElement;
-                checkboxElem.checked = false;
-            }
+            const box = rows[rowIndex]?.querySelector('input[type="checkbox"]') as HTMLInputElement | null;
+            if(box) box.checked = false;
         }
         selectedRows = [];
     }
@@ -306,7 +292,7 @@
                         {#each $spriteframes as spr,i (spr.sprId)}
                             <tr tabindex="{i}" bind:this={rows[i]} on:click|stopPropagation={async (_)=>{ _handleRowClick(i); await drawFrameWithBox(spr); }}>
                                 <td>
-                                    <input type="checkbox" name="select-{spr.sprId}" id="select-{spr.sprId}" on:change={async (e)=>{ _handleRowClick(i); await drawFrameWithBox(spr); onRowChecked(e, i); }}>
+                                    <Check name="select-{spr.sprId}" id="select-{spr.sprId}" on:change={async (e)=>{ _handleRowClick(i); await drawFrameWithBox(spr); onRowChecked(e, i); }} />
                                 </td>
                                 <td class="col-prefix" title={spr.animationPrefix}>{spr.animationPrefix}</td>
                                 <td>{spr.rect.width}</td>
@@ -341,7 +327,7 @@
                         </thead>
                         <tbody>
                             <tr>
-                                <td><input disabled={$spriteframes.length < 1 || currSelectedRow === null} type="checkbox" name="test" id="test" checked={selectedRows.indexOf(currSelectedRow) >= 0} on:change={async (e)=>{ _handleRowClick(currSelectedRow); await drawFrameWithBox($spriteframes[currSelectedRow]); onRowChecked(e, currSelectedRow); }}></td>
+                                <td><Check disabled={$spriteframes.length < 1 || currSelectedRow === null} name="test" id="test" checked={selectedRows.indexOf(currSelectedRow) >= 0} on:change={async (e)=>{ _handleRowClick(currSelectedRow); await drawFrameWithBox($spriteframes[currSelectedRow]); onRowChecked(e, currSelectedRow); }} /></td>
                                 <td>{curSprFrame ? curSprFrame.animationPrefix : '-'}</td>
                                 <td>{curSprFrame ? curSprFrame.rect.width : '-'}</td>
                                 <td>{curSprFrame ? curSprFrame.rect.height : '-'}</td>
@@ -409,11 +395,11 @@
                 <fieldset class="group-flip">
                     <legend>Flip</legend>
                     <label class="xmlview-check" for="flip-x">
-                        <input type="checkbox" name="flip-x" id="flip-x" on:input={onValueChange} bind:this={frameControls.flipX}>
+                        <Check name="flip-x" id="flip-x" on:input={onValueChange} bind:el={frameControls.flipX} />
                         Flip X
                     </label>
                     <label class="xmlview-check" for="flip-y">
-                        <input type="checkbox" name="flip-y" id="flip-y" on:input={onValueChange} bind:this={frameControls.flipY}>
+                        <Check name="flip-y" id="flip-y" on:input={onValueChange} bind:el={frameControls.flipY} />
                         Flip Y
                     </label>
                 </fieldset>
@@ -575,10 +561,6 @@
     tr:global(.cell-selected):hover {
         background-color: var(--accent-soft);
         box-shadow: inset 3px 0 0 var(--accent-line);
-    }
-
-    td input[type="checkbox"] {
-        margin: 0;
     }
 
     /* ---------- inspector ---------- */

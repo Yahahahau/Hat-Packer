@@ -152,6 +152,13 @@ But for developers, you need the [Rust](https://www.rust-lang.org/tools/install)
 ### v1.6.1
 - Checkbox resting states are now plain still images from the atlas (checked = last "turn on" frame, unchecked = "turn off idle", white or black by theme). They stay until the next click; the sprite strip is only used while the transition plays.
 
+## v4.1.0 - New checkbox, drawn in SVG
+
+- The sprite-strip checkbox is replaced by an SVG one (`src/components/Check.svelte`), sharp at every size. The box is a true square; the tick is made of two 45 degree strokes and sits exactly in the middle.
+- On: blue closes in evenly from all four sides, then the tick opens from its corner to both ends at once. Off: the same movement backwards. Clicking half-way turns the movement around instead of restarting it.
+- Same drawing everywhere: frames, Preview, Pose Studio, Settings, XML View, Icongrid. *All / None / Range* still play as a wave, and reduced motion still turns the animation off.
+- The original atlas stays in `svelte-frontend/assets-src/checkbox/`; the app no longer loads the PNG strips.
+
 ## v4.0.0 - New look: "Cel"
 
 - **Nothing but your art has a background.** Header, toolbars and panels sit directly on the page; the boxes, outlines and most checkerboards are gone. Frames are plain tinted cels, framed on what is visible in the animation, so drawings on a large empty canvas are shown big and centred (also in the Preview).

@@ -1,5 +1,6 @@
 <!-- Settings of the picked pose: name in the game, position, speed. PC / Tablet side panel, phone sheet. -->
 <script lang="ts">
+    import Check from '../components/Check.svelte';
     import Icon from '../components/Icon.svelte';
     import { recordHistory } from '../history';
     import { NAME_GROUPS, isKnownName, liveMove, patchChar, patchPose } from './model';
@@ -65,11 +66,11 @@
         <span class="lbl">Speed</span>
         <div class="pair">
             <label><span>FPS</span><input type="number" inputmode="numeric" min="1" max="60" value={pose.set.fps} on:change={(e) => setNum('fps', val(e))} /></label>
-            <label class="check" for="pose-loop"><input type="checkbox" id="pose-loop" checked={pose.set.loop} on:change={(e) => { recordHistory('Pose loop'); patchPose(pose.prefix, { loop: e.currentTarget.checked }); }} /> Loop</label>
+            <label class="check" for="pose-loop"><Check id="pose-loop" checked={pose.set.loop} on:change={(e) => { recordHistory('Pose loop'); patchPose(pose.prefix, { loop: e.currentTarget.checked }); }} /> Loop</label>
         </div>
     </div>
 
-    <label class="check" for="pose-export"><input type="checkbox" id="pose-export" checked={!pose.set.skip} on:change={(e) => { recordHistory('Pose export'); patchPose(pose.prefix, { skip: !e.currentTarget.checked }); }} /> Include in the export</label>
+    <label class="check" for="pose-export"><Check id="pose-export" checked={!pose.set.skip} on:change={(e) => { recordHistory('Pose export'); patchPose(pose.prefix, { skip: !e.currentTarget.checked }); }} /> Include in the export</label>
 
     <button type="button" class="with-icon" disabled={isRef} on:click={() => { recordHistory('Reference pose'); patchChar({ ref: pose.prefix }); }}>
         <Icon name="layers" size={18} /> {isRef ? 'This is the reference pose' : 'Use as reference (ghost)'}

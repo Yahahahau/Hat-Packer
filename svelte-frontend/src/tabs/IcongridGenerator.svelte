@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Check from '../components/Check.svelte';
     import { openFileDialog, saveFile, toSafeFilename } from '../utils'
     import { arrayBufferToBase64, base64EncArr } from '../b64utils';
     import { onDestroy } from 'svelte';
@@ -142,7 +143,7 @@
 <div bind:this={controlsDiv} id="controls" class="layout-normal layout-legacy">
     <div class="group">
         <label for="legacy-mode" id="legacy-mode-label" class="chip">
-            <input type="checkbox" bind:checked={isLegacy} name="legacy-mode" id="legacy-mode" />
+            <Check bind:checked={isLegacy} name="legacy-mode" id="legacy-mode" />
             Legacy Mode
         </label>
         {#if isLegacy}
