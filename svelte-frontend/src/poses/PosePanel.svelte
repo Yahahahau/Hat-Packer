@@ -1,9 +1,11 @@
 <!-- Settings of the picked pose: name in the game, position, speed. PC / Tablet side panel, phone sheet. -->
 <script lang="ts">
+    import Picker from '../components/Picker.svelte';
+    import { noteOf } from '../notes';
     import Check from '../components/Check.svelte';
     import Icon from '../components/Icon.svelte';
     import { recordHistory } from '../history';
-    import { NAME_GROUPS, isKnownName, liveMove, patchChar, patchPose } from './model';
+    import { NAME_GROUPS, activePrefix, isKnownName, liveMove, patchChar, patchPose } from './model';
     import type { Pose } from './model';
 
     export let pose: Pose;
@@ -18,17 +20,23 @@
     $: known = isKnownName(pose.name);
     $: takenBy = (n: string) => list.find((p) => p.name === n && p.prefix !== pose.prefix);
 
+    $: names = [
+        ...NAME_GROUPS.flatMap(([ group, list ]) => list.map((n) => ({ value: n, label: n, group, note: noteOf(n), hint: takenBy(n) ? 'used' : '' }))),
+        { value: '*', label: 'Other name...', group: 'Your own' },
+    ];
+
     function pick(v: string)
     {
         if(v === '*') { custom = true; return; }
         custom = false;
+        activePrefix.set(pose.prefix);   // the list is sorted by name: stay on this pose
         recordHistory('Name pose');
         // the pose that had this name goes back to its own prefix, so a name is never used twice
         const other = takenBy(v);
         if(other) patchPose(other.prefix, { name: other.prefix });
         patchPose(pose.prefix, { name: v });
     }
-    function typed(v: string) { v = v.trim(); if(v && v !== pose.name) { recordHistory('Name pose'); patchPose(pose.prefix, { name: v }); } }
+    function typed(v: string) { v = v.trim(); if(v && v !== pose.name) { activePrefix.set(pose.prefix); recordHistory('Name pose'); patchPose(pose.prefix, { name: v }); } }
     function setNum(k: 'dx' | 'dy' | 'fps', v: string)
     {
         const n = Math.round(parseFloat(v));
@@ -42,12 +50,7 @@
 <div class="pp">
     <div class="field">
         <span class="lbl">Name in the game</span>
-        <select value={custom || !known ? '*' : pose.name} on:change={(e) => pick(e.currentTarget.value)} aria-label="Name in the game">
-            {#each NAME_GROUPS as [ g, names ] (g)}
-                <optgroup label={g}>{#each names as n (n)}<option value={n}>{n}{takenBy(n) ? ' (used)' : ''}</option>{/each}</optgroup>
-            {/each}
-            <option value="*">Other...</option>
-        </select>
+        <Picker label="Name in the game" value={custom || !known ? '*' : pose.name} on:change={(e) => pick(e.detail)} options={names} />
         {#if custom || !known}
             <input type="text" value={pose.name} autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Own animation name" on:change={(e) => typed(val(e))} />
         {/if}
@@ -81,7 +84,7 @@
     .pp { display: flex; flex-direction: column; gap: var(--sp-3); }
     .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
     .lbl { font-size: var(--fs-ctl); font-weight: 600; }
-    .field select, .field input[type="text"], .field input[type="number"] { width: 100%; min-width: 0; }
+    .field input[type="text"], .field input[type="number"] { width: 100%; min-width: 0; }
     .sub { margin: 0; font-size: 0.8rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; }
     .mono { color: var(--text); }
     .pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }

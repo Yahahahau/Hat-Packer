@@ -152,6 +152,14 @@ But for developers, you need the [Rust](https://www.rust-lang.org/tools/install)
 ### v1.6.1
 - Checkbox resting states are now plain still images from the atlas (checked = last "turn on" frame, unchecked = "turn off idle", white or black by theme). They stay until the next click; the sprite strip is only used while the transition plays.
 
+## v4.2.0 - Lists that come out of their button
+
+- The browser's own lists (*Name in the game*, *Compare with*, *Animation prefix*) are replaced by a speech bubble that points at the button you pressed. Its outline is one SVG path that is tweened like a shape tween: a drop leaves the middle of the button, opens to both sides evenly, unfolds, and the rows follow one after the other. Closing runs it back.
+- *Add*, *Project* and *Export* menus use the same bubble. Poses show the colour of their arrow, names that are taken say "used".
+- Always inside the screen (opens upwards when there is more room), never cut off by windows or sheets. A tap outside only closes it; arrows, Home / End, typing a name, Enter and Esc work; reduced motion shows it at once.
+- Fixed: renaming a pose before any pose had been picked jumped to another pose.
+- Code: `src/components/Bubble.svelte` (shape and motion), `Picker.svelte`, `DropUpMenu.svelte`.
+
 ## v4.1.1 - Browse files on Android
 
 - *Add PNGs*, *Spritesheet (.png)*, *Add Icons* and *Add Icongrid* open the file browser on Android instead of the photo picker, which has no folders and no Browse. iPad and computers are unchanged.

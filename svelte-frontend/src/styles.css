@@ -15,6 +15,7 @@
     --border-strong: #74818f;
     --border-input: #46515d;
     --outline: transparent;   /* boxes have no outline */
+    --bubble: #3a4552; --bubble-line: #4a5664; --bubble-hover: #4a5765; --bubble-shadow: rgba(8, 11, 15, 0.5);
     --hair: #333c46;          /* the few lines that separate content */
 
     --text: #eef2f6;
@@ -128,6 +129,7 @@
     --border-strong: #8492a1;
     --border-input: #cad2db;
     --outline: transparent;
+    --bubble: #ffffff; --bubble-line: #dfe5eb; --bubble-hover: #eef2f6; --bubble-shadow: rgba(24, 33, 44, 0.22);
     --hair: #e8ecf0;
 
     --text: #18212c;

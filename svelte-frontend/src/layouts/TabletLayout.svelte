@@ -47,7 +47,7 @@
             <span class="vsep"></span>
             <button class="with-icon" disabled={api.frameCount < 1} on:click={api.openXML}><Icon name="code" size={20} /> XML</button>
             <button class="btn-flat icon-only" aria-label="Settings" on:click={api.openSettings}><Icon name="settings" size={20} /></button>
-            <DropUpMenu buttonText={api.busy ? 'Working' : 'Export'} icon="download" primary={true} disabled={api.busy || api.frameCount < 1} direction="down" align="right">
+            <DropUpMenu buttonText={api.busy ? 'Working' : 'Export'} icon="download" primary={true} disabled={api.busy || api.frameCount < 1} direction="down">
                 <button on:click={api.exportXML}><Icon name="code" /> Spritesheet + XML</button>
                 <button on:click={api.exportSequence}><Icon name="film" /> PNG sequence</button>
                 <button on:click={() => tabRequest.set('poses')}><Icon name="pose" /> Character for V-Slice, Psych...</button>

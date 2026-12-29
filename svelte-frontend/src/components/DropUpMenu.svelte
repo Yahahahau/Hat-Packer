@@ -1,44 +1,32 @@
+<!-- A button with a menu of actions in a Bubble. -->
 <script lang="ts">
-    import { onDestroy, onMount } from "svelte";
-    import { cubicOut, cubicIn } from "svelte/easing";
+    import Bubble from "./Bubble.svelte";
     import Icon from "./Icon.svelte";
 
-    let menuShown = false;
     export let buttonText: string;
     export let icon = '';
     export let primary = false;
     export let disabled = false;
-    // open the menu above ("up") or below ("down") the button, aligned to its left or right edge
+    // where the menu opens when there is room on both sides
     export let direction: 'up' | 'down' = 'up';
-    export let align: 'left' | 'right' = 'left';
 
-    let menuDiv: HTMLDivElement = null;
+    let menuShown = false;
+    let btn: HTMLButtonElement;
 
-    onMount(() => {
-        document.addEventListener('click', onClickHandler);
-    });
-    onDestroy(() => {
-        document.removeEventListener('click', onClickHandler);
-    });
-
-    function onClickHandler(e) {
-        if(menuDiv && e.target !== menuDiv)
-        {
-            menuShown = false;
-        }
-    }
-
-    // fade + small slide (opacity/translate only, so the menu never changes size); none when reduced motion is on
-    function fadeNSlide(node: Element, options: { duration: number, leaving?: boolean })
+    function key(e: KeyboardEvent)
     {
-        const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const dy = direction === 'up' ? 8 : -8;
-        return {
-            duration: reduced ? 0 : options.duration,
-            easing: options.leaving ? cubicIn : cubicOut, // matches --ease-in / --ease-out
-            css: (t: number) => `opacity: ${t}; transform: translateY(${(1 - t) * dy}px); pointer-events: none;`
-        };
+        if(!menuShown) return;
+        if(e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); menuShown = false; btn.focus(); return; }
+        if(e.key === 'Tab') { menuShown = false; return; }
+        const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+        if(!d) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const items = Array.from(menu?.querySelectorAll('button:not(:disabled)') ?? []) as HTMLElement[];
+        const i = items.indexOf(document.activeElement as HTMLElement);
+        items[i < 0 ? (d > 0 ? 0 : items.length - 1) : (i + d + items.length) % items.length]?.focus();
     }
+    let menu: HTMLDivElement;
 </script>
 
 <div class="dropup">
@@ -46,61 +34,28 @@
         type="button"
         class:btn-primary={primary}
         {disabled}
+        bind:this={btn}
         aria-haspopup="menu"
         aria-expanded={menuShown}
-        on:click|stopPropagation={() => { menuShown = !menuShown }}
+        on:click={() => { menuShown = !menuShown }}
+        on:keydown={key}
     >
         {#if icon}<Icon name={icon} />{/if}
         <span>{buttonText}</span>
         <Icon name={direction === 'up' ? 'chevron-up' : 'chevron-down'} size={16} />
     </button>
     {#if menuShown}
-        <div
-            bind:this={menuDiv}
-            role="menu"
-            on:click|capture={() => { menuShown = false; }}
-            class="drop-up-menu {direction} {align}"
-            in:fadeNSlide="{{ duration: 170 }}"
-            out:fadeNSlide="{{ duration: 130, leaving: true }}"
-        >
-            <slot />
-        </div>
+        <Bubble anchor={btn} prefer={direction} minWidth={210} on:close={() => { menuShown = false; }}>
+            <!-- svelte-ignore a11y-interactive-supports-focus -->
+            <div bind:this={menu} role="menu" class="drop-up-menu" on:keydown={key} on:click|capture={() => { menuShown = false; }}><slot /></div>
+        </Bubble>
     {/if}
 </div>
 
 <style>
-    .dropup {
-        position: relative;
-        display: inline-flex;
-    }
-
-    .dropup > button {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        white-space: nowrap;
-    }
-
-    .drop-up-menu {
-        position: absolute;
-        z-index: 30;
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-        min-width: 210px;
-        max-height: min(60dvh, 420px);
-        overflow-y: auto;
-        padding: 6px;
-        background-color: var(--surface);
-        border-radius: var(--r-card);
-        box-shadow: var(--shadow);
-    }
-
-    .drop-up-menu.up { bottom: calc(100% + 8px); }
-    .drop-up-menu.down { top: calc(100% + 8px); }
-    .drop-up-menu.left { left: 0; }
-    .drop-up-menu.right { right: 0; }
-
+    .dropup { position: relative; display: inline-flex; }
+    .dropup > button { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+    .drop-up-menu { display: flex; flex-direction: column; gap: 2px; }
     /* menu entries are flat (see .drop-up-menu button in styles.css) */
     .drop-up-menu :global(button) {
         display: flex;

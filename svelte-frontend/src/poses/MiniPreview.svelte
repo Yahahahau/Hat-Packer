@@ -2,6 +2,8 @@
      Game = idle, then the pose, then idle again (a wrong position shows up as a jump), Side = next to each other on the
      same floor, Overlay = on top of each other. Follows the pose while it is being dragged on the stage. -->
 <script lang="ts">
+    import Picker from '../components/Picker.svelte';
+    import { noteOf } from '../notes';
     import { onMount } from 'svelte';
     import FloatWindow from './FloatWindow.svelte';
     import Icon from '../components/Icon.svelte';
@@ -118,9 +120,7 @@
     <div class="bar">
         <span class="name" title="{active.prefix}">{active.name}</span>
         <label class="vs"><span>vs</span>
-            <select value={other.prefix} on:change={(e) => onOther(e.currentTarget.value)} aria-label="Compare with">
-                {#each list as p (p.prefix)}<option value={p.prefix}>{p.name}</option>{/each}
-            </select>
+            <Picker small label="Compare with" value={other.prefix} on:change={(e) => onOther(e.detail)} options={list.filter((p) => p.prefix !== active.prefix).map((p) => ({ value: p.prefix, label: p.name, note: noteOf(p.prefix) }))} />
         </label>
         <button type="button" class="btn-flat b" aria-label="Close mini preview" on:click={onClose}><Icon name="x" size={16} /></button>
     </div>
@@ -154,7 +154,6 @@
     .modes { flex: 1 1 auto; min-width: 0; padding: 2px; }
     .modes > button { flex: 1 1 0; min-width: 0; padding: 0 2px; min-height: 30px; font-size: 0.74rem; position: relative; isolation: isolate; }
     .vs { flex: 1 1 60px; min-width: 0; display: flex; align-items: center; gap: 5px; font-size: 0.74rem; color: var(--text-muted); }
-    .vs select { flex: 1 1 auto; min-width: 0; width: 100%; min-height: 30px; padding: 0 4px; font-size: 0.78rem; }
     @media (pointer: coarse) { .foot { padding-right: 24px; } }
     /* small window: names and buttons stay readable instead of being cut */
     .bar, .foot { container-type: inline-size; }
@@ -162,8 +161,7 @@
         .modes { gap: 0; }
         .modes > button { flex: 1 1 auto; padding: 0; font-size: 0.68rem; letter-spacing: -0.01em; }
         .name { font-size: 0.78rem; }
-        .vs span { display: none; }
-        .vs select { padding: 0 0 0 4px; font-size: 0.74rem; }
+        .vs > span { display: none; }
         .b:not(.play) { width: 30px; }
     }
 </style>

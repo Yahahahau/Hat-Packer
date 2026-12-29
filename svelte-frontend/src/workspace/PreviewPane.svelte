@@ -1,4 +1,6 @@
 <script lang="ts">
+    import Picker from '../components/Picker.svelte';
+    import { noteOf } from '../notes';
     import Check from '../components/Check.svelte';
     import { AnimationController } from '../animationcontroller';
     import { onMount, tick } from "svelte";
@@ -426,11 +428,7 @@
         <div id="{idp}anim-controls" class="anim-view-container">
             <label class="field grow" for="{idp}anim-prefix">
                 <span>Animation prefix</span>
-                <select name="anim-prefix" id="{idp}anim-prefix" bind:value={selectedOption}>
-                    {#each prefixArray as prefix (prefix)}
-                        <option value="{prefix}">{prefix}</option>
-                    {/each}
-                </select>
+                <Picker name="anim-prefix" id="{idp}anim-prefix" label="Animation prefix" bind:value={selectedOption} options={prefixArray.map((p) => ({ value: p, label: p, note: noteOf(p) }))} />
             </label>
             {#if animController}
                 <label class="field" for="{idp}fps">
@@ -469,7 +467,7 @@
         gap: 4px;
     }
 
-    .field span {
+    .field > span {
         font-size: 0.8rem;
         color: var(--text-muted);
     }
@@ -631,7 +629,7 @@
     .compact .anim-view-container { gap: 6px 12px; align-items: center; }
     .compact .field { flex-direction: row; align-items: center; gap: 6px; }
     .compact .field.grow { flex: 1 1 160px; }
-    .compact .field.grow select { flex: 1 1 auto; min-width: 0; }
+    .compact .field.grow > span { flex: none; }
     .compact .field input { width: 64px; }
     .compact .transport .play-btn { min-width: 0; }
     .compact .ctl-wrap { margin-top: -8px; }
