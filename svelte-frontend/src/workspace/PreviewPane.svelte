@@ -578,7 +578,9 @@
         border: 2px solid transparent;
         border-radius: var(--radius-sm);
         background: var(--cel);
+        contain: layout style;
     }
+    .strip-item.strip-item { transition: transform var(--dur-press) var(--glide); }   /* the marker moves with every frame that plays: no colour fades */
     .strip-item.strip-item.on { border-color: var(--accent-line); background: var(--accent-soft); }
     .strip-item.strip-item:not(.on), .strip-item.strip-item:not(.on):hover { background: var(--cel); }
     .strip-item canvas { position: static; max-width: 100%; max-height: 48px; width: auto; height: auto; image-rendering: auto; }
@@ -598,11 +600,11 @@
         transform: translateY(10px);
         visibility: hidden;
         transition:
-            grid-template-rows 320ms cubic-bezier(0.65, 0, 0.35, 1),
-            margin-top 320ms cubic-bezier(0.65, 0, 0.35, 1),
-            opacity 240ms var(--ease-std),
-            transform 320ms cubic-bezier(0.65, 0, 0.35, 1),
-            visibility 0s linear 320ms;
+            grid-template-rows 280ms var(--glide),
+            margin-top 280ms var(--glide),
+            opacity 120ms var(--ease-std),
+            transform 280ms var(--glide),
+            visibility 0s linear 280ms;
     }
     .ctl-wrap.open {
         grid-template-rows: 1fr;
@@ -611,10 +613,10 @@
         transform: none;
         visibility: visible;
         transition:
-            grid-template-rows 320ms cubic-bezier(0.65, 0, 0.35, 1),
-            margin-top 320ms cubic-bezier(0.65, 0, 0.35, 1),
-            opacity 280ms var(--ease-std) 40ms,
-            transform 320ms cubic-bezier(0.65, 0, 0.35, 1),
+            grid-template-rows 280ms var(--glide),
+            margin-top 280ms var(--glide),
+            opacity 200ms var(--ease-std) 30ms,
+            transform 280ms var(--glide),
             visibility 0s;
     }
     .ctl-wrap > .anim-view-container { min-height: 0; overflow: hidden; padding: 2px; }

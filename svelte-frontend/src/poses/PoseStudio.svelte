@@ -107,7 +107,7 @@
     </div>
 {:else if shown}
     <div class="studio" class:phone class:portrait bind:this={studio}>
-        <div class="list ws-card" role="listbox" aria-label="Poses">
+        <div class="list ws-card" role="listbox" aria-label="Poses" use:segPill={active.prefix + $layoutClass + portrait + list.length}>
             {#each list as p (p.prefix)}
                 <button type="button" role="option" class="pose" class:on={p.prefix === active.prefix} class:off={p.set.skip} aria-selected={p.prefix === active.prefix} title={p.prefix} data-note={noteOf(p.name)} on:click={(e) => pick(p, e.currentTarget)}>
                     <span class="cel"><PoseThumb pose={p} size={phone ? 38 : 44} /><i></i></span>
@@ -136,7 +136,7 @@
                 <button type="button" class="icon-only pip" aria-pressed={$poseView.mini} aria-label="Mini preview" title="Mini preview" on:click={() => toggle('mini')} class:hide={$poseView.mini}><Icon name="pip" size={20} /></button>
             {/if}
             {#if $poseView.mini && other}
-                <div class="float" out:fade={{ duration: 140 }}>
+                <div class="float" out:fade={{ duration: 120 }}>
                     <MiniPreview bind:busy={miniBusy} {list} {active} {other} pixel={$poseState.char.pixel} layout={$layoutClass} onClose={() => toggle('mini')} onOther={(p) => { otherPick = p; }} onPlace={(r) => { cover = r; }} />
                 </div>
             {/if}
@@ -215,7 +215,8 @@
     .portrait .list::-webkit-scrollbar { display: none; }
     .pose { flex: none; display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 5px 12px 5px 6px; text-align: left; background: transparent; border-radius: var(--r-cel); }
     .pose:enabled:hover { background: var(--surface-2); }
-    .pose.on, .pose.on:enabled:hover { background: var(--accent-soft); }
+    .pose.on.on, .pose.on.on:enabled:hover { background: transparent; }
+    .list:global(.has-pill)::before { border-radius: var(--r-cel); background-color: var(--accent-soft); box-shadow: none; }
     /* same language as the frame grid: a cel with the animation's line under it */
     .cel { flex: none; display: flex; flex-direction: column; gap: 3px; }
     .cel i { height: 3px; border-radius: 3px; background: var(--note); }
@@ -255,6 +256,7 @@
     .portrait .body :global(.ep) { display: block; columns: 2; column-gap: 24px; }
     .portrait .body :global(.ep > *) { break-inside: avoid; margin: 0 0 16px; }
     .portrait .body :global(.ep > .eng) { column-span: all; }
+    @media (prefers-reduced-motion: no-preference) { .body > :global(*), .empty { animation: hp-rise 260ms var(--glide) backwards; } }
     .a-left { grid-area: left; } .a-right { grid-area: right; } .a-up { grid-area: up; } .a-down { grid-area: down; }
     .up, .down { display: inline-flex; transform: rotate(90deg); }
     .down { transform: rotate(-90deg); }

@@ -9,6 +9,7 @@
     import { wsApi, tabRequest } from '../workspace/workspace';
     import { historyState } from '../history';
     import { segPill } from '../morph';
+    import { roll } from '../motion';
 
     export let rangeSelectionMode = false;
     export let charname: string;
@@ -33,7 +34,7 @@
     <div id="phone-bar" role="toolbar" aria-label="Status and history">
         <div class="counts" aria-live="polite">
             {#if api.busy}<span class="busy-dot" aria-hidden="true"></span>Working... {:else}
-            {#if api.selectedCount}<strong class="num">{api.selectedCount}</strong> of <span class="num">{api.frameCount}</span> selected{:else}<strong class="num">{api.frameCount}</strong> frame{api.frameCount === 1 ? '' : 's'}{/if}{/if}
+            {#if api.selectedCount}<strong class="num" use:roll={api.selectedCount}>{api.selectedCount}</strong> of <span class="num">{api.frameCount}</span> selected{:else}<strong class="num" use:roll={api.frameCount}>{api.frameCount}</strong> frame{api.frameCount === 1 ? '' : 's'}{/if}{/if}
         </div>
         <button type="button" class="btn-flat tool-btn" disabled={!$historyState.canUndo} aria-label="Undo{$historyState.undoLabel ? ': ' + $historyState.undoLabel : ''}" on:click={api.undo}><Icon name="undo" size={20} /></button>
         <button type="button" class="btn-flat tool-btn" disabled={!$historyState.canRedo} aria-label="Redo{$historyState.redoLabel ? ': ' + $historyState.redoLabel : ''}" on:click={api.redo}><Icon name="redo" size={20} /></button>
@@ -103,7 +104,7 @@
 
     #phone-bar { display: flex; align-items: center; gap: 2px; min-height: 40px; }
     #phone-bar .counts { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85rem; color: var(--text-muted); }
-    #phone-bar strong { color: var(--text); }
+    #phone-bar strong { display: inline-block; color: var(--text); }
     .tool-btn { width: 44px; min-height: 40px; height: 40px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
     .tool-btn:disabled { opacity: 0.35; }
     .busy-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--accent); animation: busy-pulse 0.9s ease-in-out infinite alternate; }
@@ -127,7 +128,6 @@
     /* the nav pill is a soft highlight here (not the dark primary fill); Export keeps its own fill */
     #phone-nav:global(.has-pill)::before { background: var(--accent-soft); background-image: none; box-shadow: none; border-radius: var(--r-card); }
     #phone-nav:global(.has-pill) > .nav-export { background: var(--accent); background-image: var(--btn-grad-primary); }
-    #phone-nav button.on :global(svg) { animation: hp-hop 0.55s var(--ease-spring); }
     #phone-nav button.on { color: var(--accent-text); }
     #phone-nav .nav-export { background: var(--accent); background-image: var(--btn-grad-primary); color: var(--accent-contrast); }
 

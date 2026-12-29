@@ -1,11 +1,11 @@
 // The checkbox itself is components/Check.svelte: its SVG follows the input's :checked state with CSS transitions.
 // This file adds what CSS alone cannot do: the pop of the whole box, and the wave when many boxes change together.
-const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+import { reduced } from './motion';
 
 // Many boxes changing together (Select all / None / Range, undo) play as a short wave in screen order
 // instead of all at once: each one starts WAVE_STEP ms after the previous, the whole wave is capped.
-const WAVE_STEP = 22;
-const WAVE_MAX = 360;
+const WAVE_STEP = 14;
+const WAVE_MAX = 260;
 let batch: HTMLInputElement[] = [];
 let batchQueued = false;
 const cleanup = new WeakMap<HTMLInputElement, number>();
@@ -30,7 +30,7 @@ function start(el: HTMLInputElement, delay: number) {
     void (svg as SVGElement).getBoundingClientRect(); // restart the pop if it was still running
     el.classList.add(el.checked ? 'ck-play-on' : 'ck-play-off');
     window.clearTimeout(cleanup.get(el));
-    cleanup.set(el, window.setTimeout(() => done(el), 520 + delay));
+    cleanup.set(el, window.setTimeout(() => done(el), 380 + delay));
 }
 
 function flush() {

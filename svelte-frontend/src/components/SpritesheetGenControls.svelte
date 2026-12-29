@@ -1,7 +1,7 @@
 <script lang="ts">
     import Modal from '../components/Modal.svelte';
     import { fly, fade } from 'svelte/transition';
-    import { cubicOut, cubicIn } from 'svelte/easing';
+    import { glideOut, reduced, roll } from '../motion';
     import { sortFilesNaturally, yieldToUI, naturalCompare, findOpaqueBounds } from '../importutils';
     import { readZip, matchAtlas, ZipImportError } from '../zipimport';
     import { badFilenameChars, deferTask, getImageDimensions, hashImage, isPngFile, openFileDialog, removeNumericSuffix, saveFile, toSafeFilename, uidgen } from '../utils'
@@ -63,10 +63,9 @@
      * Existing frames are never re-sorted or moved. Files are read in small batches so the
      * page keeps responding (important on iOS/Android with many images).
      */
-    const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     // toast / status message: soft slide-in, quick fade-out (no motion when reduced motion is on)
-    const toastIn = (node: Element) => fly(node, { y: 8, duration: reducedMotion() ? 0 : 180, easing: cubicOut });
-    const toastOut = (node: Element) => fade(node, { duration: reducedMotion() ? 0 : 130, easing: cubicIn });
+    const toastIn = (node: Element) => fly(node, { y: 14, duration: reduced() ? 0 : 260, easing: glideOut });
+    const toastOut = (node: Element) => fade(node, { duration: reduced() ? 0 : 120 });
 
     let trimmedCount = 0;
     $: imgSettings.clipToBoundingBox = imgSettings.autoTrim !== 'off';
@@ -905,7 +904,7 @@
 {#if statusMsg}
     <div id="status-line" in:toastIn out:toastOut class="status-{statusKind}" role={statusKind === 'error' ? 'alert' : 'status'}>
         <Icon name={statusKind === 'error' ? 'alert' : 'check'} size={18} />
-        <span>{statusMsg}</span>
+        <span use:roll={statusMsg}>{statusMsg}</span>
         <button type="button" class="status-close btn-flat" aria-label="Dismiss" on:click={() => setStatus('', '')}><Icon name="x" size={16} /></button>
     </div>
 {/if}
@@ -964,6 +963,11 @@
         box-shadow: var(--shadow);
         width: min(420px, calc(100vw - 32px));
         padding: 20px;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        dialog#progress-dialog[open] { animation: hp-rise 260ms var(--glide); }
+        dialog#progress-dialog[open]::backdrop { animation: hp-fade 200ms var(--ease-std); }
     }
 
     .progress-box {

@@ -12,6 +12,7 @@
     import { wsApi, pcWindows, pcDockWidth, tabRequest } from '../workspace/workspace';
     import { historyState } from '../history';
     import { morph } from '../morph';
+    import { roll } from '../motion';
 
     export let rangeSelectionMode = false;
 
@@ -54,7 +55,7 @@
                 <button disabled={api.frameCount < 1} on:click={api.saveProject}><Icon name="save" /> Save project file</button>
                 <button on:click={api.newProject}><Icon name="file-new" /> New project</button>
             </DropUpMenu></div>
-            {#if api.frameCount}<span class="count" aria-live="polite">{#if api.selectedCount}<strong class="num">{api.selectedCount}</strong> of <span class="num">{api.frameCount}</span> selected{:else}<strong class="num">{api.frameCount}</strong> frame{api.frameCount === 1 ? '' : 's'}{/if}</span>{/if}
+            {#if api.frameCount}<span class="count" aria-live="polite">{#if api.selectedCount}<strong class="num" use:roll={api.selectedCount}>{api.selectedCount}</strong> of <span class="num">{api.frameCount}</span> selected{:else}<strong class="num" use:roll={api.frameCount}>{api.frameCount}</strong> frame{api.frameCount === 1 ? '' : 's'}{/if}</span>{/if}
         </div>
 
         <div class="tb-group">
@@ -143,7 +144,7 @@
     }
     .tb-group { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; min-width: 0; }
     .count { margin-left: var(--sp-2); color: var(--text-muted); font-size: var(--fs-body); white-space: nowrap; }
-    .count strong { color: var(--text); font-weight: 600; }
+    .count strong { display: inline-block; color: var(--text); font-weight: 600; }
     .seg > button { padding: 0 12px; }
 
     /* shape-tween names: these boxes morph when windows open / close or the dock is resized */

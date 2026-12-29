@@ -125,12 +125,12 @@
     .error, .error :global(svg) { color: var(--danger); }
     .warn :global(svg) { color: var(--mark); }
     .sizes { height: 64px; display: flex; align-items: flex-end; gap: 8px; padding: 0 2px; border-bottom: 1px solid var(--hair); }
-    .sizes i { position: relative; width: 34px; border-radius: 6px 6px 0 0; background: var(--surface-3); transition: height 120ms linear; font-style: normal; }
+    .sizes i { position: relative; width: 34px; border-radius: 6px 6px 0 0; background: var(--surface-3); transition: height 160ms var(--ease-std); font-style: normal; }
     .sizes i.me { background: var(--accent); background-image: var(--btn-grad-primary); }
     .sizes b { position: absolute; inset: auto 0 3px; text-align: center; font-size: 0.72rem; font-weight: 600; color: var(--text); }
     .check { display: flex; align-items: center; gap: 8px; font-size: var(--fs-ctl); min-height: var(--tap); }
     .go { display: flex; flex-direction: column; gap: 8px; }
     .go .btn-primary { justify-content: center; min-height: max(44px, var(--tap)); }
-    .done { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: var(--r-cel); background: var(--surface-2); font-size: 0.82rem; line-height: 1.4; animation: hp-card-pop 0.45s var(--ease-spring) backwards; }
+    .done { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: var(--r-cel); background: var(--surface-2); font-size: 0.82rem; line-height: 1.4; animation: hp-rise 280ms var(--glide) backwards; }
     .done strong { overflow-wrap: anywhere; }
 </style>

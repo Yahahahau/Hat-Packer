@@ -12,6 +12,7 @@
     import { historyState } from '../history';
     import { orient } from '../device';
     import { morph, segPill } from '../morph';
+    import { roll } from '../motion';
 
     export let rangeSelectionMode = false;
 
@@ -40,7 +41,7 @@
             <button on:click={api.openProject}><Icon name="folder" /> Open project file</button>
             <button on:click={api.newProject}><Icon name="file-new" /> New project</button>
         </DropUpMenu>
-        <div class="count" aria-live="polite">{#if api.selectedCount}<strong class="num">{api.selectedCount}</strong> of <span class="num">{api.frameCount}</span> selected{:else}<strong class="num">{api.frameCount}</strong> frame{api.frameCount === 1 ? '' : 's'}{/if}</div>
+        <div class="count" aria-live="polite">{#if api.selectedCount}<strong class="num" use:roll={api.selectedCount}>{api.selectedCount}</strong> of <span class="num">{api.frameCount}</span> selected{:else}<strong class="num" use:roll={api.frameCount}>{api.frameCount}</strong> frame{api.frameCount === 1 ? '' : 's'}{/if}</div>
         <div class="right">
             <button class="btn-flat icon-only" disabled={!$historyState.canUndo} aria-label="Undo" on:click={api.undo}><Icon name="undo" size={20} /></button>
             <button class="btn-flat icon-only" disabled={!$historyState.canRedo} aria-label="Redo" on:click={api.redo}><Icon name="redo" size={20} /></button>
@@ -121,7 +122,7 @@
         min-width: 0;
     }
     .count { flex: 1 1 auto; min-width: 0; padding: 0 var(--sp-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-body); color: var(--text-muted); }
-    .count strong { color: var(--text); font-weight: 600; }
+    .count strong { display: inline-block; color: var(--text); font-weight: 600; }
     .right { display: flex; align-items: center; gap: var(--sp-2); flex: none; }
 
     .frames { grid-area: frames; min-height: 0; min-width: 0; overflow: hidden; }
@@ -148,5 +149,6 @@
     .seg > button { padding: 0 14px; position: relative; isolation: isolate; }
     .frames { view-transition-name: tab-frames; }
     .panel { view-transition-name: tab-panel; }
+    @media (prefers-reduced-motion: no-preference) { .panel-body > :global(*) { animation: hp-fade 180ms var(--ease-std); } }
     .panel-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: var(--sp-3) 2px 4px; display: flex; flex-direction: column; }
 </style>

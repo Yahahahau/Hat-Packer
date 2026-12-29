@@ -87,17 +87,19 @@
     --pill-shadow: 0 1px 3px rgba(8, 11, 15, 0.35);
     --tab-grad: none;
 
-    /* motion tokens: one system for the whole UI (unchanged) */
-    --ease-std: cubic-bezier(0.4, 0, 0.2, 1);   /* standard transitions (hover, press, state changes) */
-    --ease-in: cubic-bezier(0, 0, 0.2, 1);      /* element entering: fast start, soft landing */
-    --ease-out: cubic-bezier(0.4, 0, 1, 1);     /* element leaving: soft start, quick exit */
-    --dur-press: 120ms;   /* button press 100-160 */
-    --dur-hover: 150ms;   /* hover / focus 120-180 */
-    --dur-menu: 170ms;    /* dropdown / tooltip 140-200 */
-    --dur-modal: 210ms;   /* modal / panel 180-240 */
-    --dur-tab: 220ms;     /* tab / main content 180-260 */
-    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);   /* playful overshoot: pops, hops, sheets */
-    --dur-spring: 480ms;
+    /* motion tokens ("Glide"): starts at once, never overshoots, lands softly. Small things are quick, big things flow.
+       The script half is src/motion.ts. */
+    --glide: cubic-bezier(0.22, 1, 0.36, 1);    /* almost everything that moves */
+    --sheet: cubic-bezier(0.32, 0.72, 0, 1);    /* large surfaces: sheets and full pages */
+    --leave: cubic-bezier(0.4, 0, 1, 1);        /* leaving: short, out of the way */
+    --ease-std: cubic-bezier(0.3, 0, 0.2, 1);   /* colours and fades that stay in place */
+    --ease-in: var(--glide);
+    --ease-out: var(--leave);
+    --dur-press: 200ms;   /* coming back after a press (going down takes 60 ms) */
+    --dur-hover: 130ms;
+    --dur-modal: 280ms;
+    --dur-tab: 300ms;
+    --dur-move: 340ms;    /* pills, morphs, folding panels */
 
     /* layout tokens (overridden per breakpoint / device below) */
     --pad: 6px;            /* outer padding */
@@ -211,8 +213,10 @@ button,
     -webkit-touch-callout: none;
     touch-action: manipulation;
     transition:
-        transform var(--dur-press) var(--ease-std),
+        transform var(--dur-press) var(--glide),
         box-shadow var(--dur-press) var(--ease-std),
+        color var(--dur-hover) var(--ease-std),
+        opacity var(--dur-hover) var(--ease-std),
         background-color var(--dur-hover) var(--ease-std);
 }
 
@@ -226,8 +230,8 @@ button:enabled:hover,
 button:enabled:active,
 .chip:active,
 #theme-toggle:active {
-    transform: scale(0.97);
-    transition-duration: 0.05s;
+    transform: scale(0.965);
+    transition-duration: 60ms;
 }
 
 button:disabled {
@@ -256,11 +260,14 @@ select {
     color: var(--text);
 }
 input::placeholder { color: var(--text-muted); opacity: 0.8; }
+/* line-height: room for Thai tone marks above vowels. No kerning: letters keep their place while typing.ts moves them. */
+input[type="text"], input[type="number"] { line-height: 1.75; font-kerning: none; transition: border-color var(--dur-hover) var(--ease-std), box-shadow var(--dur-hover) var(--ease-std), opacity var(--dur-hover) var(--ease-std); }
 
 input[type="text"]:focus,
 input[type="number"]:focus,
 select:focus {
     border-color: var(--accent-line);
+    box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 input:disabled {
@@ -287,17 +294,26 @@ input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius:
 input[type="range"]::-moz-range-track { height: 4px; border-radius: 4px; background: var(--border-input); }
 input[type="range"]::-webkit-slider-thumb {
     -webkit-appearance: none; width: 20px; height: 20px; margin-top: -8px; border: 0; border-radius: 50%;
-    background: var(--accent); transition: transform var(--dur-press) var(--ease-std);
+    background: var(--accent); transition: transform var(--dur-press) var(--glide);
 }
 input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: var(--accent); }
 input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
 input[type="range"]:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; border-radius: 6px; }
 
 progress {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
     width: 100%;
-    height: 10px;
-    accent-color: var(--accent);
+    height: 6px;
+    border: 0;
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--surface-3);
 }
+progress::-webkit-progress-bar { background: var(--surface-3); }
+progress::-webkit-progress-value { border-radius: 6px; background: var(--accent-line); transition: width 180ms var(--ease-std); }
+progress::-moz-progress-bar { border-radius: 6px; background: var(--accent-line); }
 
 fieldset {
     border: 0;
@@ -513,41 +529,59 @@ html[data-layout="phone"] #empty-state p { font-size: 0.85rem; }
 /* ---------- Type scale (compact, desktop/tablet): body 15px, buttons ~13px, small text ~12px ---------- */
 html[data-layout="desktop"], html[data-layout="tablet"] { font-size: 15px; }
 
-/* ---------- Playful motion (draw-on lines, springy pops). Skipped completely for reduced motion. ---------- */
-@keyframes hp-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes hp-pop { from { opacity: 0; transform: scale(0.2) rotate(-12deg); } to { opacity: 1; transform: none; } }
-@keyframes hp-grow { from { transform: scaleX(0); } to { transform: none; } }
-@keyframes hp-float { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-7px) rotate(2deg); } }
-@keyframes hp-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.35); } }
-@keyframes hp-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
-@keyframes hp-wobble { 0%, 86%, 100% { transform: rotate(0); } 90% { transform: rotate(-5deg); } 94% { transform: rotate(4deg); } 97% { transform: rotate(-2deg); } }
-@keyframes hp-hop { 0% { transform: translateY(0) scale(1); } 35% { transform: translateY(-7px) scale(1.18); } 65% { transform: translateY(1px) scale(0.94); } 100% { transform: none; } }
-@keyframes hp-card-pop { from { opacity: 0; transform: translateY(18px) scale(0.86) rotate(-3deg); } to { opacity: 1; transform: none; } }
-@keyframes hp-reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-@keyframes hp-header-in { from { opacity: 0; transform: translateY(-16px) scale(0.98); } to { opacity: 1; transform: none; } }
-@keyframes hp-logo-hop { 0% { transform: none; } 30% { transform: translateY(-8px) rotate(-10deg); } 60% { transform: translateY(0) rotate(7deg); } 100% { transform: none; } }
+/* ---------- Motion ("Glide"): things that appear, and small answers of the icons ---------- */
+@keyframes hp-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes hp-drop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes hp-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hp-tip { 0%, 100% { transform: none; } 40% { transform: translateY(-2px) rotate(-9deg); } }
+@keyframes hp-letter { from { opacity: 0; transform: translateY(0.34em); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: no-preference) {
-    /* new frame cards spring in one after another (only the first dozen are staggered) */
-    #sprite-frames > .frame-container { animation: hp-card-pop var(--dur-spring) var(--ease-spring) backwards; }
-    #sprite-frames > .frame-container:nth-child(2) { animation-delay: 45ms; }
-    #sprite-frames > .frame-container:nth-child(3) { animation-delay: 90ms; }
-    #sprite-frames > .frame-container:nth-child(4) { animation-delay: 135ms; }
-    #sprite-frames > .frame-container:nth-child(5) { animation-delay: 180ms; }
-    #sprite-frames > .frame-container:nth-child(6) { animation-delay: 225ms; }
-    #sprite-frames > .frame-container:nth-child(7) { animation-delay: 270ms; }
-    #sprite-frames > .frame-container:nth-child(8) { animation-delay: 315ms; }
-    #sprite-frames > .frame-container:nth-child(9) { animation-delay: 360ms; }
-    #sprite-frames > .frame-container:nth-child(10) { animation-delay: 405ms; }
-    #sprite-frames > .frame-container:nth-child(n+11) { animation-delay: 450ms; }
+    #app-shell { animation: hp-fade 240ms var(--ease-std) backwards; }
+    /* the hat greets back */
+    #brand:hover #brand-logo, #brand:active #brand-logo { animation: hp-tip 460ms var(--ease-std); transform-origin: 30% 100%; }
+    #empty-state { animation: hp-rise 340ms var(--glide) backwards; }
+    #range-hint { animation: hp-drop 240ms var(--glide) backwards; }
+    .sheet-list > button { animation: hp-rise 300ms var(--glide) backwards; }
+    .sheet-list > button:nth-child(1) { animation-delay: 50ms; }
+    .sheet-list > button:nth-child(2) { animation-delay: 75ms; }
+    .sheet-list > button:nth-child(3) { animation-delay: 100ms; }
+    .sheet-list > button:nth-child(4) { animation-delay: 125ms; }
+    .sheet-list > button:nth-child(n+5) { animation-delay: 150ms; }
 
-    #app-header { animation: hp-header-in 0.5s var(--ease-spring) backwards; }
-    #brand-logo { animation: hp-logo-hop 0.7s var(--ease-spring) 0.4s backwards; transform-origin: 50% 100%; }
-    #brand-logo:hover, #brand-logo:active { animation: hp-logo-hop 0.7s var(--ease-spring); }
+    /* icons answer the finger in the direction of what they do */
+    button svg[data-icon] { transition: transform 260ms var(--glide); }
+    button:enabled:active svg[data-icon] { transition-duration: 70ms; }
+    button:enabled:active svg[data-icon="undo"] { transform: rotate(-28deg); }
+    button:enabled:active svg[data-icon="redo"], button:enabled:active svg[data-icon="restart"] { transform: rotate(28deg); }
+    button:enabled:active svg[data-icon="settings"] { transform: rotate(45deg); }
+    button:enabled:active svg[data-icon="download"], button:enabled:active svg[data-icon="save"],
+    button:enabled:active svg[data-icon="chevron-down"], button:enabled:active svg[data-icon="align-feet"] { transform: translateY(2px); }
+    button:enabled:active svg[data-icon="chevron-up"] { transform: translateY(-2px); }
+    button:enabled:active svg[data-icon="chevron-left"], button:enabled:active svg[data-icon="arrow-left"] { transform: translateX(-2px); }
+    button:enabled:active svg[data-icon="chevron-right"], button:enabled:active svg[data-icon="arrow-right"], button:enabled:active svg[data-icon="play"] { transform: translateX(2px); }
+    button:enabled:active svg[data-icon="plus"], button:enabled:active svg[data-icon="x"] { transform: rotate(90deg); }
+    button:enabled:active svg[data-icon="maximize"], button:enabled:active svg[data-icon="fit"] { transform: scale(1.12); }
+    button:enabled:active svg[data-icon="minimize"] { transform: scale(0.88); }
+}
 
-    .strip-item.on { animation: hp-hop 0.5s var(--ease-spring); }
-    #empty-state { animation: hp-card-pop 0.6s var(--ease-spring) backwards; }
-    .toast-spring, #status-line { animation: hp-card-pop 0.45s var(--ease-spring) backwards; }
+/* removed frames fade out here (src/motion.ts), over the grid */
+.frame-ghosts { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+.frame-ghost.frame-ghost { position: absolute; }
+
+/* typing (src/typing.ts): a copy of the text for the moment new letters rise in */
+input.is-typing { -webkit-text-fill-color: transparent; }
+.type-copy {
+    position: absolute; z-index: 2; box-sizing: border-box; display: flex; align-items: center; margin: 0;
+    border: 0 solid transparent; overflow: hidden; pointer-events: none; white-space: pre; max-width: none;
+}
+.type-copy.type-copy > span { flex: none; font: inherit; letter-spacing: inherit; color: inherit; }
+.type-copy .type-letter { display: inline-block; white-space: pre; font: inherit; color: inherit; animation: hp-letter 190ms var(--glide) both; }
+
+/* small "Beta" mark beside the name */
+.beta {
+    display: inline-block; padding: 1px 6px 2px; border-radius: 6px; background: var(--accent-soft); color: var(--accent-text);
+    font: 600 0.66rem/1.3 var(--font-ui); letter-spacing: 0.01em; vertical-align: 0.42em;
 }
 
 /* ---------- Shared workspace primitives (used by PC / Tablet / Mobile layouts) ---------- */
@@ -618,8 +652,8 @@ dialog table td { font-size: 0.86rem; font-variant-numeric: tabular-nums; }
    (no full-page cross-fade). Inside a box the picture is not stretched: the box outline tweens and the
    old content fades into the new one, like a shape tween with the artwork pinned to the corner. */
 ::view-transition-group(*) {
-    animation-duration: 420ms;
-    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);   /* same curve as the sliding tab pill */
+    animation-duration: var(--dur-move);
+    animation-timing-function: var(--glide);
     overflow: clip;
     border-radius: var(--r-window);
 }
@@ -631,9 +665,9 @@ dialog table td { font-size: 0.86rem; font-variant-numeric: tabular-nums; }
     object-position: left top;
     mix-blend-mode: normal;
 }
-/* old content leaves quickly, new content arrives once the shape has mostly settled (no double image) */
-::view-transition-old(*) { animation: vt-out 150ms var(--ease-out) both; }
-::view-transition-new(*) { animation: vt-in 240ms var(--ease-in) 130ms both; }
+/* old content leaves quickly, new content arrives while the shape is landing (no double image) */
+::view-transition-old(*) { animation: vt-out 90ms var(--leave) both; }
+::view-transition-new(*) { animation: vt-in 200ms var(--ease-std) 60ms both; }
 @keyframes vt-out { to { opacity: 0; } }
 @keyframes vt-in { from { opacity: 0; } }
 /* windows / panels: the box itself stays solid while it morphs (the shape), only the content cross-fades */
@@ -644,17 +678,20 @@ dialog table td { font-size: 0.86rem; font-variant-numeric: tabular-nums; }
 /* the page itself swaps at once */
 ::view-transition-group(root) { animation: none; border-radius: 0; overflow: visible; }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
-/* sliding pill (src/morph.ts segPill): one highlight that tweens position + size between items */
+/* dark / light (src/theme.ts): while the colours swap nothing fades on its own */
+html.theming *, html.theming *::before, html.theming *::after { transition: none !important; }
+
+/* sliding pill (src/morph.ts segPill): one highlight for the whole group. The edge in front leaves first and the edge
+   behind follows, so it stretches towards the new choice and closes up on it. */
 .has-pill { position: relative; isolation: isolate; }
 .has-pill::before {
     content: '';
     position: absolute;
-    left: 0;
-    top: 0;
     z-index: -1;
-    width: var(--pill-w, 0px);
-    height: var(--pill-h, 0px);
-    transform: translate(var(--pill-x, 0px), var(--pill-y, 0px));
+    left: var(--pill-l, 0);
+    right: var(--pill-r, 100%);
+    top: var(--pill-t, 0);
+    bottom: var(--pill-b, 100%);
     opacity: var(--pill-o, 0);
     border-radius: 8px;
     background-color: var(--pill);
@@ -663,15 +700,16 @@ dialog table td { font-size: 0.86rem; font-variant-numeric: tabular-nums; }
 }
 .has-pill.pill-ready::before {
     transition:
-        transform 420ms cubic-bezier(0.65, 0, 0.35, 1),
-        width 420ms cubic-bezier(0.65, 0, 0.35, 1),
-        height 420ms cubic-bezier(0.65, 0, 0.35, 1),
-        opacity 200ms var(--ease-std);
+        left var(--pill-dl, 260ms) var(--glide),
+        right var(--pill-dr, 260ms) var(--glide),
+        top var(--pill-dt, 260ms) var(--glide),
+        bottom var(--pill-db, 260ms) var(--glide),
+        opacity 140ms var(--ease-std);
 }
 .has-pill > button,
 .has-pill > button[aria-pressed="true"],
 .has-pill > button[aria-selected="true"] { background: transparent; background-image: none; box-shadow: none; }
-@media (prefers-reduced-motion: reduce) { .has-pill.pill-ready::before { transition: none; } }
 @media (prefers-reduced-motion: reduce) {
+    .has-pill.pill-ready::before { transition: none; }
     ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }

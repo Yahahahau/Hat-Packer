@@ -62,14 +62,14 @@
         grid-template-rows: 1fr;
         min-height: 0;
         flex: 1 1 auto;
-        transition: grid-template-rows 320ms cubic-bezier(0.65, 0, 0.35, 1), opacity 280ms var(--ease-std) 40ms;
+        transition: grid-template-rows 280ms var(--glide), opacity 200ms var(--ease-std) 30ms;
     }
     .collapsed .tw-wrap {
         grid-template-rows: 0fr;
         flex: 0 0 auto;
         opacity: 0;
         visibility: hidden;
-        transition: grid-template-rows 320ms cubic-bezier(0.65, 0, 0.35, 1), opacity 240ms var(--ease-std), visibility 0s linear 320ms;
+        transition: grid-template-rows 280ms var(--glide), opacity 120ms var(--ease-std), visibility 0s linear 280ms;
     }
     .tw-body {
         min-height: 0;

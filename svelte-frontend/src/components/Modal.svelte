@@ -1,6 +1,7 @@
 <!-- https://svelte.dev/examples/modal -->
 <script lang="ts">
 	import Icon from "./Icon.svelte";
+	import { reduced } from "../motion";
 
 	export let showModal: boolean;
 	export let onClose = ()=>{};
@@ -16,8 +17,8 @@
 	export let sheet = false;
 
 	let closing = false;
-	const CLOSE_MS = 180; // = --dur-exit below
-	const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+	// as long as the leaving animations below
+	const closeMs = () => document.documentElement.dataset.layout === 'phone' ? 220 : 140;
 
 	// open / close driven by the parent (no animation when closed from outside)
 	$: if (dialog){
@@ -37,7 +38,7 @@
 		if(!dialog || !dialog.open || closing) return;
 		if(reduced()) { dialog.close(); return; }
 		closing = true;
-		setTimeout(() => { closing = false; if(dialog.open) dialog.close(); }, CLOSE_MS);
+		setTimeout(() => { closing = false; if(dialog.open) dialog.close(); }, closeMs());
 	}
 </script>
 
@@ -158,27 +159,27 @@
 		min-width: 96px;
 	}
 	/* the accept button (slot) is styled as the primary action in styles.css */
-	/* open: fade + small slide up; close: fade + slide down. Size never changes (opacity/translate only). */
+	/* open: a short rise out of the page; close: quick and out of the way. Only opacity / transform. */
 	dialog[open] {
-		animation: modal-in var(--dur-modal) var(--ease-in);
+		animation: modal-in var(--dur-modal) var(--glide);
 	}
 	dialog[open]::backdrop {
-		animation: fade-in var(--dur-modal) var(--ease-in);
+		animation: fade-in 200ms var(--ease-std);
 	}
 	dialog.closing {
 		pointer-events: none;
-		animation: modal-out 180ms var(--ease-out) forwards;
+		animation: modal-out 140ms var(--leave) forwards;
 	}
 	dialog.closing::backdrop {
-		animation: fade-out 180ms var(--ease-out) forwards;
+		animation: fade-out 140ms linear forwards;
 	}
 	@keyframes modal-in {
-		from { opacity: 0; transform: translateY(10px); }
+		from { opacity: 0; transform: translateY(12px) scale(0.975); }
 		to { opacity: 1; transform: none; }
 	}
 	@keyframes modal-out {
 		from { opacity: 1; transform: none; }
-		to { opacity: 0; transform: translateY(12px); }
+		to { opacity: 0; transform: scale(0.98); }
 	}
 	@keyframes fade-in {
 		from { opacity: 0; }
@@ -196,18 +197,19 @@
 		margin: auto 0 0;
 		max-height: 88dvh;
 		border-radius: 24px 24px 0 0;
-		animation-name: sheet-in;
-		animation-duration: 420ms;
-		animation-timing-function: var(--ease-spring);
+		animation: sheet-in 380ms var(--sheet);
 	}
 	:global(html[data-layout="phone"]) dialog:not(.full) .modal-body { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
 	:global(html[data-layout="phone"]) dialog:not(.full) .modal-footer { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
-	:global(html[data-layout="phone"]) dialog:not(.full).closing { animation-name: sheet-out; }
+	:global(html[data-layout="phone"]) dialog:not(.full).closing { animation: sheet-out 220ms var(--leave) forwards; }
+	:global(html[data-layout="phone"]) dialog.closing::backdrop { animation-duration: 220ms; }
 	:global(html[data-layout="phone"]) dialog.full {
 		width: 100vw; height: 100dvh; max-height: 100dvh; max-width: 100vw;
 		margin: 0; border-radius: 0; border: 0;
+		animation: page-in 380ms var(--sheet);
 		padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 	}
+	:global(html[data-layout="phone"]) dialog.full.closing { animation: page-out 220ms var(--leave) forwards; }
 	:global(html[data-layout="phone"]) dialog.full .back-btn { display: inline-flex; }
 	:global(html[data-layout="phone"]) dialog.full .modal-footer { display: none; }
 	:global(html[data-layout="phone"]) dialog.full .modal-body { padding: 8px 14px; }
@@ -216,9 +218,11 @@
 	:global(html[data-layout="phone"]) dialog:not(.full) .modal-body { padding-left: 20px; padding-right: 20px; }
 	:global(html[data-layout="phone"]) dialog.full .modal-header > .icon-btn { display: none; }
 	:global(html[data-layout="phone"]) dialog.full .modal-title { flex: 1 1 auto; }
-	@keyframes sheet-in { from { opacity: 0.4; transform: translateY(70px); } to { opacity: 1; transform: none; } }
-	@keyframes sheet-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(40px); } }
+	@keyframes sheet-in { from { transform: translateY(100%); } to { transform: none; } }
+	@keyframes sheet-out { from { transform: none; } to { transform: translateY(100%); } }
+	@keyframes page-in { from { transform: translateX(100%); } to { transform: none; } }
+	@keyframes page-out { from { transform: none; } to { transform: translateX(100%); } }
 	@media (prefers-reduced-motion: reduce) {
-		dialog[open], dialog[open]::backdrop, dialog.closing, dialog.closing::backdrop { animation: none; }
+		dialog[open], dialog[open]::backdrop, dialog.closing, dialog.closing::backdrop { animation: none !important; }
 	}
 </style>

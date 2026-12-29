@@ -4,6 +4,7 @@ import './styles.css';
 import { initUiSounds } from './sounds';
 import { initLayout } from './device';
 import { initTheme } from './theme';
+import { initTyping } from './typing';
 
 // iOS Safari only triggers :active (the pressed-button look) when some touch listener exists.
 document.addEventListener('touchstart', () => {}, { passive: true });
@@ -11,6 +12,7 @@ document.addEventListener('touchstart', () => {}, { passive: true });
 initTheme();
 initUiSounds();
 initLayout();
+initTyping();
 
 const bootFail = (e: unknown) => {
 	const msg = e instanceof Error ? e.message : String(e);

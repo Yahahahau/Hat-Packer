@@ -19,7 +19,7 @@
             <img class="w-logo" src={LOGO_URL} alt="" width="160" height="94" draggable="false" />
         </header>
         <div class="w-text">
-            <h1>{APP_NAME}</h1>
+            <h1>{APP_NAME} <span class="beta">Beta</span></h1>
             <p>Choose the device you are using now. You can change this later in Settings.</p>
         </div>
         <div class="w-cards" role="group" aria-label="Device">
@@ -56,13 +56,12 @@
         text-align: center;
     }
 
-    /* timing: header 0-300ms, welcome text 150-450ms, cards 250-500 / 350-600 / 450-700ms */
     .w-head {
         display: flex;
         flex-direction: column;
         align-items: center;
         gap: 6px;
-        animation: w-rise 0.3s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+        animation: hp-rise 360ms var(--glide) backwards;
     }
 
     .w-logo {
@@ -78,7 +77,7 @@
     }
 
     .w-text {
-        animation: w-rise 0.3s cubic-bezier(0.2, 0.8, 0.3, 1) 150ms backwards;
+        animation: hp-rise 360ms var(--glide) 50ms backwards;
     }
 
     .w-text p {
@@ -104,8 +103,8 @@
         background: var(--cel);
         text-align: center;
         /* 'backwards' only: after the intro the normal hover / press transforms take over */
-        animation: card-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
-        animation-delay: calc(250ms + var(--i) * 100ms);
+        animation: hp-rise 360ms var(--glide) backwards;
+        animation-delay: calc(100ms + var(--i) * 45ms);
     }
 
     /* hover (mouse/pencil hover) lifts the card; pressing sinks it into the page like the other chunky buttons */
@@ -132,17 +131,7 @@
     }
 
     .w-auto {
-        animation: w-rise 0.3s ease-out 600ms backwards;
-    }
-
-    @keyframes w-rise {
-        from { opacity: 0; transform: translateY(14px); }
-        to { opacity: 1; transform: none; }
-    }
-
-    @keyframes card-in {
-        from { opacity: 0; transform: translateY(22px) scale(0.94); }
-        to { opacity: 1; transform: none; }
+        animation: hp-rise 360ms var(--glide) 240ms backwards;
     }
 
     /* phone: cards stack in one column, each as a wide tappable row */

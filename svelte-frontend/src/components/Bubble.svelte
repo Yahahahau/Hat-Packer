@@ -4,6 +4,7 @@
      It lives in the browser's top layer, so windows and sheets can never cut it off. -->
 <script lang="ts">
     import { createEventDispatcher, onDestroy, onMount } from 'svelte';
+    import { reduced } from '../motion';
 
     export let anchor: HTMLElement;
     export let prefer: 'down' | 'up' = 'down';
@@ -11,8 +12,7 @@
     export let maxHeight = 400;
 
     const dispatch = createEventDispatcher();
-    const IN = 520, OUT = 190, TAIL = 9, EDGE = 8;
-    const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const IN = 360, OUT = 150, TAIL = 9, EDGE = 8;
 
     let root: HTMLDivElement, list: HTMLDivElement, path: SVGPathElement;
     let above = false;
@@ -21,8 +21,8 @@
     let moreUp = false, moreDown = false;
 
     const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
-    const back = (p: number, s: number) => { const q = clamp(p, 0, 1) - 1; return 1 + (s + 1) * q * q * q + s * q * q; };
     const ease = (p: number) => 1 - Math.pow(1 - clamp(p, 0, 1), 3);
+    const land = (p: number) => 1 - Math.pow(1 - clamp(p, 0, 1), 4);   // no overshoot
 
     /** Outline with the tail tip at (tx, 0): l / r = reach to each side, t = tail length, h = body height. */
     function outline(l: number, r: number, t: number, h: number): string
@@ -40,24 +40,24 @@
     function drawIn(ms: number)
     {
         if(!path || !root) return;   // the button went away together with its bubble
-        const w = back((ms - 40) / 230, 1.3), h = back((ms - 110) / 250, 1);
-        path.setAttribute('d', outline(8 + (tx - 8) * w, 8 + (W - tx - 8) * w, TAIL * ease(ms / 130), 16 + (H - 16) * h));
-        root.style.opacity = String(clamp(ms / 50, 0, 1));
-        const step = Math.min(26, 150 / Math.max(1, rows.length - 1));
+        const w = land((ms - 10) / 230), h = land((ms - 60) / 260);
+        path.setAttribute('d', outline(8 + (tx - 8) * w, 8 + (W - tx - 8) * w, TAIL * ease(ms / 90), 16 + (H - 16) * h));
+        root.style.opacity = String(clamp(ms / 40, 0, 1));
+        const step = Math.min(16, 100 / Math.max(1, rows.length - 1));
         rows.forEach((el, i) => {
-            const p = ease((ms - 160 - i * step) / 200);
+            const p = ease((ms - 80 - i * step) / 180);
             el.style.opacity = String(p);
-            el.style.transform = p < 1 ? `translateY(${((1 - p) * (above ? 8 : -8)).toFixed(2)}px)` : '';
+            el.style.transform = p < 1 ? `translateY(${((1 - p) * (above ? 7 : -7)).toFixed(2)}px)` : '';
         });
     }
     function drawOut(ms: number)
     {
         if(!path || !root) return;   // the button went away together with its bubble
         const q = (a: number, d: number) => { const p = clamp((ms - a) / d, 0, 1); return 1 - p * p; };
-        const w = q(50, 130), h = q(20, 130);
-        path.setAttribute('d', outline(8 + (tx - 8) * w, 8 + (W - tx - 8) * w, TAIL * q(110, 80), 16 + (H - 16) * h));
-        list.style.opacity = String(1 - clamp(ms / 70, 0, 1));
-        root.style.opacity = String(1 - clamp((ms - 150) / 40, 0, 1));
+        const w = q(35, 105), h = q(10, 105);
+        path.setAttribute('d', outline(8 + (tx - 8) * w, 8 + (W - tx - 8) * w, TAIL * q(85, 60), 16 + (H - 16) * h));
+        list.style.opacity = String(1 - clamp(ms / 55, 0, 1));
+        root.style.opacity = String(1 - clamp((ms - 115) / 35, 0, 1));
     }
 
     function place()

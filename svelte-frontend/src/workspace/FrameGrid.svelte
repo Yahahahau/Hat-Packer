@@ -6,6 +6,9 @@
     import { spriteframes } from '../stores';
     import { wsApi } from './workspace';
     import { segPill } from '../morph';
+    import { afterUpdate } from 'svelte';
+    import { settleGrid, shoot } from '../motion';
+    import type { GridShot } from '../motion';
 
     export let rangeSelectionMode = false;
     export let density: 'comfortable' | 'compact' = 'comfortable';
@@ -109,6 +112,14 @@
         return m;
     })();
 
+    // frames added, removed or put in another order: note where the cards are before the page changes, then let them glide
+    let order = '', before: GridShot | null = null, changed = false;
+    $: {
+        const now = $spriteframes.map((f) => f.sprId).join('|');
+        if(now !== order) { order = now; if(!changed) before = shoot(gridEl); changed = true; }
+    }
+    afterUpdate(() => { if(!changed || !gridEl) return; changed = false; settleGrid(gridEl, before); before = null; });
+
     // number every frame inside its animation prefix, in list order (same order the preview and XML use)
     $: animIdx = (() => {
         const seen = new Map<string, number>();
@@ -163,6 +174,7 @@
 
 <style>
     .frame-area {
+        position: relative;
         display: flex;
         flex-direction: column;
         gap: var(--sp-2);

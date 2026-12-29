@@ -12,7 +12,9 @@
 	import { tabRequest } from './workspace/workspace';
 	import type { Wasm_T } from './global';
 	import { APP_VERSION } from 'virtual:app-version';
-	import { getTheme, applyTheme } from './theme';
+	import { getTheme, switchTheme } from './theme';
+	import { segPill } from './morph';
+	import { roll } from './motion';
 
 	export let wasm: Wasm_T;
 	let characterName: string;
@@ -24,36 +26,13 @@
 	const SAVE_TEXT = { idle: '', saving: 'Saving...', saved: 'Saved', error: 'Not saved', elsewhere: 'Not saved' };
 	let darkMode = getTheme() === 'dark';
 
-	// sliding highlight behind the mode tabs: measured from the selected tab and tweened to the next one
-	function tabIndicator(node: HTMLElement, _choice: string)
-	{
-		function measure()
-		{
-			const el = node.querySelector<HTMLElement>('.app-tab.selected');
-			if(!el) return;
-			node.style.setProperty('--ind-x', el.offsetLeft + 'px');
-			node.style.setProperty('--ind-w', el.offsetWidth + 'px');
-		}
-		measure();
-		// no tween for the very first placement
-		requestAnimationFrame(() => requestAnimationFrame(() => node.classList.add('ind-ready')));
-		let ro: ResizeObserver | null = null;
-		if(typeof ResizeObserver !== 'undefined')
-		{
-			ro = new ResizeObserver(measure);
-			ro.observe(node);
-			node.querySelectorAll('.app-tab').forEach((t) => ro.observe(t));
-		}
-		if(document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
-		return {
-			update() { requestAnimationFrame(measure); },
-			destroy() { if(ro) ro.disconnect(); }
-		};
-	}
-
+	// a tab comes in from the side it lies on
+	const ORDER = [ 'spsh', 'poses', 'icongrid' ];
+	let lastChoice = curChoice, side = 0;
+	$: if(curChoice !== lastChoice) { side = Math.sign(ORDER.indexOf(curChoice) - ORDER.indexOf(lastChoice)); lastChoice = curChoice; }
 	function toggleTheme()
 	{
-		applyTheme(darkMode ? 'dark' : 'light');
+		switchTheme(darkMode ? 'dark' : 'light');
 	}
 
 	// let test = wasm.greet("Friend!!");
@@ -67,18 +46,17 @@
 		<div id="brand">
 			<img id="brand-logo" src={LOGO_URL} alt="" width="52" height="30" draggable="false" />
 			<div id="brand-text">
-				<h1 id="title">{APP_NAME} <span id="version">v{APP_VERSION}</span></h1>
+				<h1 id="title">{APP_NAME} <span class="beta">Beta</span> <span id="version">v{APP_VERSION}</span></h1>
 				<div id="brand-sub">
 					<span id="subtitle">{APP_SUBTITLE}</span>
 					{#if $saveState.kind !== 'idle'}
-						<span id="save-state" class={$saveState.kind} role="status" title={$saveState.note ?? 'The project is kept on this device'}>{SAVE_TEXT[$saveState.kind]}</span>
+						<span id="save-state" class={$saveState.kind} role="status" title={$saveState.note ?? 'The project is kept on this device'}><span use:roll={$saveState.kind}>{SAVE_TEXT[$saveState.kind]}</span></span>
 					{/if}
 				</div>
 			</div>
 		</div>
 
-		<div id="app-tabs" role="tablist" aria-label="Mode" use:tabIndicator={curChoice}>
-			<span id="tab-indicator" aria-hidden="true"></span>
+		<div id="app-tabs" role="tablist" aria-label="Mode" use:segPill={curChoice}>
 			<AppTab id="spsh" icon="sheet" bind:curChoice={curChoice} text="Spritesheet" />
 			<AppTab id="poses" icon="pose" bind:curChoice={curChoice} text="Pose Studio" shortText="Poses" />
 			<AppTab id="icongrid" icon="grid" bind:curChoice={curChoice} text="Icongrid" />
@@ -98,7 +76,7 @@
 	</header>
 
 	<!-- both modes stay mounted so switching tabs never discards what the user already added -->
-	<div id="tab-container">
+	<div id="tab-container" style="--side: {side}">
 		<div class="pane pane-spsh" hidden={curChoice !== "spsh"}>
 			<SpritesheetGenerator bind:charname={characterName} bind:rangeSelectionMode />
 		</div>
@@ -127,6 +105,7 @@
 		padding-top: max(var(--pad), env(safe-area-inset-top));
 		padding-bottom: max(var(--pad), env(safe-area-inset-bottom));
 		gap: var(--gap);
+		overflow-x: clip;
 	}
 
 	#app-header {
@@ -178,6 +157,7 @@
 	}
 
 	#brand-sub { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+	#save-state > span { display: inline-block; }
 	#save-state { font-size: 0.72rem; color: var(--text-muted); display: inline-flex; align-items: center; gap: 5px; }
 	#save-state::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--success); transition: background-color 200ms; }
 	#save-state.saving::before { background: var(--border-strong); }
@@ -192,24 +172,7 @@
 		max-width: 640px;
 	}
 
-	#tab-indicator {
-		position: absolute;
-		top: 0;
-		bottom: 0;
-		left: 0;
-		width: var(--ind-w, 0px);
-		transform: translateX(var(--ind-x, 0px));
-		border-radius: var(--r-ctl);
-		background-color: var(--surface-2);
-		pointer-events: none;
-	}
-	/* smooth slide to the other tab (position and width tween together) */
-	:global(#app-tabs.ind-ready) #tab-indicator {
-		transition: transform 420ms cubic-bezier(0.65, 0, 0.35, 1), width 420ms cubic-bezier(0.65, 0, 0.35, 1);
-	}
-	@media (prefers-reduced-motion: reduce) {
-		:global(#app-tabs.ind-ready) #tab-indicator { transition: none; }
-	}
+	#app-tabs:global(.has-pill)::before { border-radius: var(--r-ctl); background-color: var(--surface-2); box-shadow: none; }
 
 	#header-tools {
 		display: flex;
@@ -287,15 +250,17 @@
 		display: none;
 	}
 
-	/* switching tabs: short fade (opacity only, no layout change) */
+	/* switching tabs: a short glide from the side of the tab (opacity / transform only) */
 	.pane:not([hidden]) {
-		animation: pane-in var(--dur-tab) var(--ease-in);
+		animation: pane-in var(--dur-tab) var(--glide);
 	}
 
 	@keyframes pane-in {
-		from { opacity: 0; transform: translateY(4px); }
+		from { opacity: 0.35; transform: translateX(calc(var(--side, 0) * 20px)); }
 		to { opacity: 1; transform: none; }
 	}
+
+	@media (prefers-reduced-motion: reduce) { .pane:not([hidden]) { animation: none; } }
 
 	/* 10-11 inch tablets in landscape: keep everything on one header row */
 	@media screen and (max-width: 1100px) {

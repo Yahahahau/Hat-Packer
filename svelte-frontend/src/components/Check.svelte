@@ -56,15 +56,15 @@
         height: 100%;
         overflow: visible;
         border-radius: 25%;
-        transition: transform var(--dur-press, 120ms) var(--ease-std, ease);
+        transition: transform 220ms var(--glide);
     }
     input:focus-visible + svg { outline: 2px solid var(--accent-line); outline-offset: 2px; }
     input:disabled + svg { opacity: 0.4; }
 
     /* ---- drawing, and the way back to "off" ---- */
-    .box { fill: var(--ck-line); transition: fill 0.16s linear 0.18s; }
-    .hole { fill: var(--ck-face); transform-origin: 12px 12px; transition: transform 0.24s cubic-bezier(0.2, 0.7, 0.3, 1) 0.16s; }
-    .tick { opacity: 0; transition: opacity 0s linear 0.16s; }
+    .box { fill: var(--ck-line); transition: fill 0.12s linear 0.1s; }
+    .hole { fill: var(--ck-face); transform-origin: 12px 12px; transition: transform 0.24s var(--glide) 0.09s; }
+    .tick { opacity: 0; transition: opacity 0s linear 0.1s; }
     path {
         fill: none;
         stroke: #fff;
@@ -73,16 +73,16 @@
         stroke-linejoin: round;
         stroke-dasharray: 1 2;
         stroke-dashoffset: 1;
-        transition: stroke-dashoffset 0.17s cubic-bezier(0.7, 0, 0.8, 0.4);
+        transition: stroke-dashoffset 0.11s cubic-bezier(0.7, 0, 0.8, 0.4);
     }
 
     /* ---- on: blue closes in from all four sides, then the tick opens from its corner ---- */
     input:checked + svg .box { fill: var(--ck-on); transition: fill 0.1s linear; }
-    input:checked + svg .hole { transform: scale(0); transition: transform 0.17s cubic-bezier(0.5, 0, 0.6, 1); }
-    input:checked + svg .tick { opacity: 1; transition: opacity 0s linear 0.16s; }
-    input:checked + svg path { stroke-dashoffset: 0; transition: stroke-dashoffset 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) 0.16s; }
+    input:checked + svg .hole { transform: scale(0); transition: transform 0.14s cubic-bezier(0.4, 0, 0.5, 1); }
+    input:checked + svg .tick { opacity: 1; transition: opacity 0s linear 0.1s; }
+    input:checked + svg path { stroke-dashoffset: 0; transition: stroke-dashoffset 0.26s var(--glide) 0.1s; }
 
-    /* ---- the whole box: sinks while pressed, one even pop when it turns on, one even squeeze when it turns off ---- */
+    /* ---- the whole box: sinks while pressed, opens to full size when it turns on, one short squeeze when it turns off ---- */
     @media (hover: hover) and (pointer: fine) {
         input:enabled:hover + svg { transform: scale(1.06); }
     }
@@ -91,16 +91,15 @@
         transition-duration: 60ms;
     }
     /* .ck-play-on / .ck-play-off are set by animcheck.ts for one run */
-    :global(input.ck-play-on) + svg { animation: ck-pop-on 0.46s cubic-bezier(0.34, 1.3, 0.64, 1) var(--ck-delay, 0ms) both; }
-    :global(input.ck-play-off) + svg { animation: ck-pop-off 0.36s cubic-bezier(0.4, 0, 0.2, 1) var(--ck-delay, 0ms) both; }
+    :global(input.ck-play-on) + svg { animation: ck-pop-on 0.32s var(--glide) var(--ck-delay, 0ms) both; }
+    :global(input.ck-play-off) + svg { animation: ck-pop-off 0.26s var(--ease-std) var(--ck-delay, 0ms) both; }
     @keyframes ck-pop-on {
-        0%   { transform: scale(0.88); }
-        50%  { transform: scale(1.1); }
+        0%   { transform: scale(0.84); }
         100% { transform: scale(1); }
     }
     @keyframes ck-pop-off {
         0%   { transform: scale(1); }
-        45%  { transform: scale(0.88); }
+        40%  { transform: scale(0.92); }
         100% { transform: scale(1); }
     }
 

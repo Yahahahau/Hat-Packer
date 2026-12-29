@@ -8,6 +8,7 @@
     import { tick } from 'svelte';
     import { playCheck } from '../animcheck';
     import { noteOf } from '../notes';
+    import { recordHistory } from '../history';
     let frameCanvas: HTMLCanvasElement;
     let frameDiv: HTMLDivElement;
     export let frameInfo: SpriteFrameData;
@@ -125,6 +126,7 @@
         const ind = $spriteframes.indexOf(sprframe);
         if(ind !== -1)
         {
+            recordHistory('Delete frame');   // so Undo brings this frame back (and not the step before it)
             $spriteframes.splice(ind, 1);
             spriteframes.set($spriteframes);
 
@@ -197,14 +199,15 @@
         display: flex;
         flex-direction: column;
         min-width: 0;
+        contain: layout style;   /* a change inside one card never makes the others lay out again */
         border-radius: var(--r-cel);
         cursor: pointer;
         user-select: none;
         -webkit-user-select: none;
         -webkit-touch-callout: none;
-        transition: transform var(--dur-hover) var(--ease-spring);
+        transition: transform var(--dur-press) var(--glide);
     }
-    .frame-container:active { transform: scale(0.975); }
+    .frame-container:active { transform: scale(0.975); transition-duration: 60ms; }
     .frame-container:focus-visible { outline: none; }
     .frame-container:focus-visible .frame-preview { outline: 2px solid var(--accent-line); outline-offset: 3px; }
 
@@ -277,7 +280,10 @@
         font: 600 0.72rem/1.4 var(--font-ui);
         pointer-events: none;
         z-index: 2;
+        animation: tag-in 200ms var(--glide);
     }
+    @keyframes tag-in { from { opacity: 0; transform: translate(-50%, 6px); } }
+    @media (prefers-reduced-motion: reduce) { .frame-container.range-start::after { animation: none; } }
     .frame-container.range-desel.range-start::after { background: var(--danger); color: var(--bg); }
 
     /* the whole cel is the click target; the checkbox only shows the state, so it steps back until it is on */
@@ -290,7 +296,7 @@
         margin: 0;
         pointer-events: none;
         opacity: 0.7;
-        transition: opacity var(--dur-hover) var(--ease-std) 0.3s;   /* fades back only after the tick has gone */
+        transition: opacity var(--dur-hover) var(--ease-std) 0.2s;   /* fades back only after the tick has gone */
     }
     .frame-container:hover .frame-check { opacity: 1; transition-delay: 0s; }
     .frame-check.on, .frame-container:hover .frame-check.on { opacity: 1; transition-delay: 0s; }
@@ -312,7 +318,7 @@
         background: transparent;
         color: var(--text-muted);
         opacity: 0;
-        transition: opacity var(--dur-hover) var(--ease-std), color var(--dur-hover) var(--ease-std), background-color var(--dur-hover) var(--ease-std), transform var(--dur-press) var(--ease-std);
+        transition: opacity var(--dur-hover) var(--ease-std), color var(--dur-hover) var(--ease-std), background-color var(--dur-hover) var(--ease-std), transform var(--dur-press) var(--glide);
     }
     .frame-container:hover .frame-delete, .frame-delete.frame-delete:focus-visible { opacity: 1; }
     .frame-delete.frame-delete:enabled:hover,

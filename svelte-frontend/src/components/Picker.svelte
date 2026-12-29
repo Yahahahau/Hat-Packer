@@ -107,7 +107,7 @@
     }
     .picker.small { min-height: 30px; padding: 0 5px 0 8px; gap: 3px; font-size: 0.78rem; }
     .t { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: inherit; color: inherit; }
-    .chev { flex: none; display: inline-flex; color: var(--text-muted); transition: transform 0.26s cubic-bezier(0.34, 1.3, 0.64, 1); }
+    .chev { flex: none; display: inline-flex; color: var(--text-muted); transition: transform 260ms var(--glide); }
     .chev.open { transform: scaleY(-1); }
 
     .opt { display: flex; align-items: center; gap: 10px; min-height: max(38px, var(--tap)); padding: 4px 8px 4px 11px; border-radius: 10px; cursor: pointer; outline: none; }

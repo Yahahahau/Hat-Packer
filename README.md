@@ -152,6 +152,16 @@ But for developers, you need the [Rust](https://www.rust-lang.org/tools/install)
 ### v1.6.1
 - Checkbox resting states are now plain still images from the atlas (checked = last "turn on" frame, unchecked = "turn off idle", white or black by theme). They stay until the next click; the sprite strip is only used while the transition plays.
 
+### v4.3.0 - Glide: one new motion system, letters that rise as you type, Beta
+- **One feel everywhere** (tokens in `src/styles.css`, script half in `src/motion.ts`): motion starts at once, never overshoots and lands softly. Presses 60 ms, colours 130 ms, menus / dialogs 280-380 ms, leaving 90-220 ms. The bouncing cards, hopping logo and hopping strip items are gone.
+- **Frame grid**: deleted frames fade where they were, the others glide into the gap, new frames rise in, undo plays the same way. Only cards on screen are animated.
+- **Tabs, switches, pose list**: one highlight whose front edge leaves first and whose back edge follows. Tabs come in from their own side. Phone sheets slide up, full pages slide in from the right.
+- **Typing** (`src/typing.ts`): new letters rise in, in every text and number field. The field's value, caret and Thai / IME input stay the browser's own; the effect is a short-lived copy on top.
+- Icons answer a press in the direction of what they do; play / pause and sun / moon change in place; counters roll; progress bars and the light / dark change are smooth.
+- Everything is off with "reduce motion". Nothing keeps running while the app is idle.
+- **Beta** mark beside the name.
+- Fixed: deleting one frame with its trash button was not part of Undo (Undo jumped to the step before it). Thai tone marks were cut off at the top of text fields.
+
 ## v4.2.0 - Lists that come out of their button
 
 - The browser's own lists (*Name in the game*, *Compare with*, *Animation prefix*) are replaced by a speech bubble that points at the button you pressed. Its outline is one SVG path that is tweened like a shape tween: a drop leaves the middle of the button, opens to both sides evenly, unfolds, and the rows follow one after the other. Closing runs it back.

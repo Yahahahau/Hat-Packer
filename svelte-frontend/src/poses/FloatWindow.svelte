@@ -209,7 +209,7 @@
     }
     .fw.active { cursor: grabbing; }
     .fw:global(.settle) {
-        transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1), width 380ms cubic-bezier(0.22, 1, 0.36, 1), height 380ms cubic-bezier(0.22, 1, 0.36, 1);
+        transition: transform var(--dur-move) var(--glide), width var(--dur-move) var(--glide), height var(--dur-move) var(--glide);
     }
     .card {
         width: 100%;
@@ -220,11 +220,11 @@
         border-radius: var(--r-window);
         background: var(--surface);
         box-shadow: var(--shadow-2);
-        animation: fw-in 420ms var(--ease-spring) backwards;
+        animation: fw-in 280ms var(--glide) backwards;
     }
     .active .card { box-shadow: 0 0 0 2px var(--accent-line), var(--shadow-2); }
     .fw:focus-visible .card { outline: 2px solid var(--accent-line); outline-offset: 2px; }
-    @keyframes fw-in { from { opacity: 0; transform: scale(0.82) translateY(10px); } to { opacity: 1; transform: none; } }
+    @keyframes fw-in { from { opacity: 0; transform: translateY(10px) scale(0.95); } to { opacity: 1; transform: none; } }
 
     /* invisible resize zones: 12 px inside + 8 px outside the edge, 30 px at the corners (finger size) */
     .g { position: absolute; z-index: 2; }
