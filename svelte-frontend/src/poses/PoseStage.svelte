@@ -4,7 +4,7 @@
     import { createEventDispatcher, onMount } from 'svelte';
     import { liveMove, patchPose } from './model';
     import type { Pose } from './model';
-    import { boxOf, shift, spritesReady, union } from './sprites';
+    import { boxOf, getSprite, shift, spritesReady, union } from './sprites';
     import type { Box } from './sprites';
     import { recordHistory } from '../history';
     import { cssVar, drawSprite, fitView, floorLine, frameAt, lengthMs, reducedMotion, sizeCanvas, spriteAt } from './draw';
@@ -21,6 +21,8 @@
     export let cover: { x: number; y: number; w: number; h: number } | null = null;
 
     const dispatch = createEventDispatcher<{ zoom: number }>();
+    type Pt = { x: number; y: number };
+    const ptrs = new Map<number, Pt>();
     let host: HTMLDivElement, cv: HTMLCanvasElement;
     let cw = 0, ch = 0, raf = 0, dirty = true;
     let t0 = performance.now();
@@ -38,6 +40,9 @@
     let needFit = true;
     $: { active; ref; ghost; pixel; $spritesReady; $liveMove; dirty = true; }
     $: { cover; if(!own) { needFit = true; dirty = true; } }
+    // frames of the two visible poses that are ready: when more arrive, the box around them grows, so frame it again
+    let have = 0;
+    $: { $spritesReady; const n = [ ...active.frames, ...ref.frames ].filter((f) => getSprite(f)).length; if(n !== have) { have = n; if(!own && !ptrs.size) needFit = true; } }
     let refWas = '';
     $: if(ref.prefix !== refWas) { refWas = ref.prefix; needFit = true; }
 
@@ -116,8 +121,6 @@
     }
 
     // ---------- moving the pose ----------
-    type Pt = { x: number; y: number };
-    const ptrs = new Map<number, Pt>();
     let drag: { px: number; py: number; dx: number; dy: number; moved: boolean } | null = null;
     let pinch: { d: number; cx: number; cy: number; v: View } | null = null;
     const local = (e: PointerEvent | WheelEvent): Pt => { const r = host.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };

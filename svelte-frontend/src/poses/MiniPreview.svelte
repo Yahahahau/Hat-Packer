@@ -26,7 +26,7 @@
     /** the window is being moved / resized (the stage pauses its own animation meanwhile) */
     export let busy = false;
 
-    const START = { phone: { w: 168, h: 196, fx: 1, fy: 0 }, tablet: { w: 280, h: 300, fx: 1, fy: 0 }, desktop: { w: 300, h: 320, fx: 1, fy: 0 } };
+    const START = { phone: { w: 196, h: 212, fx: 1, fy: 0 }, tablet: { w: 280, h: 300, fx: 1, fy: 0 }, desktop: { w: 300, h: 320, fx: 1, fy: 0 } };
     const MODES: ['game' | 'side' | 'over', string][] = [ [ 'game', 'Game' ], [ 'side', 'Side' ], [ 'over', 'Overlay' ] ];
 
     let cv: HTMLCanvasElement, host: HTMLDivElement;
@@ -114,7 +114,7 @@
     $: $spritesReady;
 </script>
 
-<FloatWindow key="pose.mini.{layout}" label="Mini preview: {active.name} compared with {other.name}" start={START[layout]} bind:active={busy} on:place={(e) => onPlace(e.detail)}>
+<FloatWindow key="pose.mini.{layout}" label="Mini preview: {active.name} compared with {other.name}" start={START[layout]} minW={164} bind:active={busy} on:place={(e) => onPlace(e.detail)}>
     <div class="bar">
         <span class="name" title="{active.prefix}">{active.name}</span>
         <label class="vs"><span>vs</span>
@@ -155,5 +155,15 @@
     .modes > button { flex: 1 1 0; min-width: 0; padding: 0 2px; min-height: 30px; font-size: 0.74rem; position: relative; isolation: isolate; }
     .vs { flex: 1 1 60px; min-width: 0; display: flex; align-items: center; gap: 5px; font-size: 0.74rem; color: var(--text-muted); }
     .vs select { flex: 1 1 auto; min-width: 0; width: 100%; min-height: 30px; padding: 0 4px; font-size: 0.78rem; }
-    @media (pointer: coarse) { .foot { padding-right: 26px; } }
+    @media (pointer: coarse) { .foot { padding-right: 24px; } }
+    /* small window: names and buttons stay readable instead of being cut */
+    .bar, .foot { container-type: inline-size; }
+    @container (max-width: 230px) {
+        .modes { gap: 0; }
+        .modes > button { flex: 1 1 auto; padding: 0; font-size: 0.68rem; letter-spacing: -0.01em; }
+        .name { font-size: 0.78rem; }
+        .vs span { display: none; }
+        .vs select { padding: 0 0 0 4px; font-size: 0.74rem; }
+        .b:not(.play) { width: 30px; }
+    }
 </style>

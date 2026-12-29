@@ -227,7 +227,7 @@
     .float > :global(*) { pointer-events: auto; }
     .tag { position: absolute; left: 10px; top: 10px; max-width: calc(100% - 20px); padding: 4px 10px; border: var(--line); border-radius: var(--r-chip); background: var(--overlay-bg); font-size: 0.8rem; pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .tag .num { color: var(--text-muted); margin-left: 6px; }
-    .phone .tag { max-width: calc(100% - 196px); white-space: normal; }
+    .phone .tag { max-width: calc(100% - 224px); white-space: normal; }
     .phone .tag .num { display: block; margin: 0; font-size: 0.72rem; }
     .tools { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); max-width: calc(100% - 20px); display: flex; align-items: center; gap: 2px; padding: 3px; border: var(--line); border-radius: var(--r-window); background: var(--overlay-bg); box-shadow: var(--shadow-1); }
     .tools .tl { padding: 0 10px; }

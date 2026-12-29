@@ -152,7 +152,7 @@ But for developers, you need the [Rust](https://www.rust-lang.org/tools/install)
 ### v1.6.1
 - Checkbox resting states are now plain still images from the atlas (checked = last "turn on" frame, unchecked = "turn off idle", white or black by theme). They stay until the next click; the sprite strip is only used while the transition plays.
 
-## v3.4.0 - Pose Studio, V-Slice export, autosave
+## v3.4.1 / v3.4.0 - Pose Studio, V-Slice export, autosave
 
 **Pose Studio** (new tab, phone / tablet / PC)
 - Every animation prefix becomes a pose; its name in the game (`idle`, `singLEFT`, `singUPmiss`, ...) is detected and can be changed.
