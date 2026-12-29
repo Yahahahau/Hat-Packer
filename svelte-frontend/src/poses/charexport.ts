@@ -109,7 +109,7 @@ const xmlEsc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').r
 
 export async function buildCharacter(
     wasm: Wasm_T, list: Pose[], ref: Pose, sheets: Map<string, [string, number]>, o: CharOptions,
-    allFrames: SpriteFrameData[], progress: (part: number, text: string) => void,
+    allFrames: SpriteFrameData[], progress: (part: number, text: string) => void, beforePack: (text: string) => Promise<void>,
 ): Promise<CharResult>
 {
     const id = charId(o.title);
@@ -118,7 +118,7 @@ export async function buildCharacter(
     const frames = on.flatMap((p) => p.frames);
     if(!frames.length) throw new Error('No pose is switched on for export.');
 
-    progress(0.02, 'Measuring poses...');
+    progress(0.02, 'Measuring the poses');
     keepSprites(allFrames);
     await loadSprites([ ...ref.frames, ...frames ]);
 
@@ -129,14 +129,14 @@ export async function buildCharacter(
     let packed: { png: Uint8Array; xml: Uint8Array; size: [number, number] };
     for(;;)
     {
-        packed = await pack(wasm, id, on, sheets, o, q, progress);
+        packed = await pack(wasm, id, on, sheets, o, q, progress, beforePack);
         const next = LEVELS.find((l) => l < q);
         // Auto is a promise: if the real sheet came out larger than the estimate, go one step down
         if(auto && !o.pixel && next && Math.max(...packed.size) > SAFE_SHEET) { q = next; continue; }
         break;
     }
 
-    progress(0.95, 'Writing the character file...');
+    progress(0.95, 'Writing the character file');
     await yieldToUI();
     const scale = o.scale / q;                         // same size in the game, whatever the texture size
     const all = on.map((p) => p.prefix);
@@ -214,7 +214,7 @@ function howTo(e: Engine, id: string): string
         + `2. Use the character id "${id}" in your song${e === 'vslice' ? ' (Chart Editor: character = ' + id + ')' : ''}.\r\n\r\nMade with Hat Packer - https://yahahahau.github.io/Hat-Packer/\r\n`;
 }
 
-async function pack(wasm: Wasm_T, id: string, on: Pose[], sheets: Map<string, [string, number]>, o: CharOptions, q: number, progress: (n: number, t: string) => void)
+async function pack(wasm: Wasm_T, id: string, on: Pose[], sheets: Map<string, [string, number]>, o: CharOptions, q: number, progress: (n: number, t: string) => void, beforePack: (t: string) => Promise<void>)
 {
     const gp = wasm.GrowingPacker.new(id, o.padding);
     try {
@@ -246,11 +246,10 @@ async function pack(wasm: Wasm_T, id: string, on: Pose[], sheets: Map<string, [s
                 else
                     gp.add_single_frame_cropped(new Uint8Array(await f.imgfileref.arrayBuffer()), p.prefix, f.rect.x, f.rect.y, f.rect.width, f.rect.height, ...tail);
                 done++;
-                if(performance.now() - last > 60) { progress(0.05 + 0.75 * done / total, `Adding frames: ${done} / ${total}`); await yieldToUI(); last = performance.now(); }
+                if(performance.now() - last > 130) { progress(0.05 + 0.75 * done / total, `Placing frame ${done} of ${total}`); await yieldToUI(); last = performance.now(); }
             }
         }
-        progress(0.82, 'Packing the spritesheet...');
-        await yieldToUI();
+        await beforePack('Packing the spritesheet');
         const files = unzipSync(gp.make_packed_image());
         const png = files[id + '.png'], xml = files[id + '.xml'];
         return { png, xml, size: readPngSize(png) };

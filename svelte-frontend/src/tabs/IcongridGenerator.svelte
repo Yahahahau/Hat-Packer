@@ -3,6 +3,8 @@
     import { isPngFile, openFileDialog, saveFile, toSafeFilename } from '../utils'
     import { arrayBufferToBase64, base64EncArr } from '../b64utils';
     import { onDestroy } from 'svelte';
+    import { yieldToUI } from '../importutils';
+    import { PLACE, doneJob, failJob, fileCells, openJob, packJob, stepJob } from '../exportshow';
     import type { Wasm_T } from '../global';
     import Icon from '../components/Icon.svelte';
     export let wasm: Wasm_T;
@@ -11,7 +13,6 @@
     let isLegacy = false;
     let selectedFiles: File[] = [];
     let displayImg: HTMLImageElement = null;
-    let loadingDlg: HTMLDialogElement = null;
     let hasPreview = false; // true once an icongrid image has been put in the preview
 
     let controlsDiv: HTMLDivElement = null;
@@ -35,6 +36,7 @@
         }
     }
 
+    function stopped(err: unknown) { console.error(err); failJob('Could not make the icongrid: ' + (err instanceof Error ? err.message : err)); }
     async function makeIcongrid()
     {
         if(!isLegacy)
@@ -44,19 +46,23 @@
     
             if(selectedFiles.length > 0)
             {
-                loadingDlg.showModal();
-                for(let f of selectedFiles)
-                {
-                    iconPacker.add_image(await f.arrayBuffer());
-                }
-        
-                let finalImageBytes = iconPacker.make_packed_image();
-                displayImg.setAttribute('src', 'data:image/png;base64,' + base64EncArr(finalImageBytes))
-                hasPreview = true;
-                loadingDlg.close();
-        
-                let iconFilename = `icon-${toSafeFilename(charname) || 'character'}.png`;
-                saveFile(finalImageBytes, iconFilename);
+                try {
+                    await openJob('Making the icongrid', fileCells(selectedFiles));
+                    for(let i = 0; i < selectedFiles.length; i++)
+                    {
+                        iconPacker.add_image(await selectedFiles[i].arrayBuffer());
+                        stepJob(PLACE * (i + 1) / selectedFiles.length, `Placing icon ${i + 1} of ${selectedFiles.length}`);
+                        await yieldToUI();
+                    }
+                    await packJob('Putting the icons side by side');
+                    let finalImageBytes = iconPacker.make_packed_image();
+                    displayImg.setAttribute('src', 'data:image/png;base64,' + base64EncArr(finalImageBytes))
+                    hasPreview = true;
+
+                    let iconFilename = `icon-${toSafeFilename(charname) || 'character'}.png`;
+                    saveFile(finalImageBytes, iconFilename);
+                    doneJob(iconFilename, finalImageBytes.length);
+                } catch (err) { stopped(err); }
             }
             else
             {
@@ -69,18 +75,21 @@
             {
                 if(curIcongrid !== null)
                 {
-                    loadingDlg.showModal();
-                    const icongridBytes = new Uint8Array(await curIcongrid.arrayBuffer());
-                    const imgBytesArray = [];
-                    for(let f of selectedFiles)
-                    {
-                        imgBytesArray.push(arrayBufferToBase64(await f.arrayBuffer()));
-                    }
-                    const finalBytes = wasm.make_icongrid_legacy(icongridBytes, imgBytesArray);
-                    displayImg.setAttribute('src', 'data:image/png;base64,' + base64EncArr(finalBytes));
-                hasPreview = true;
-                    loadingDlg.close();
-                    saveFile(finalBytes, 'iconGrid.png');
+                    try {
+                        await openJob('Making the icongrid', fileCells(selectedFiles));
+                        const icongridBytes = new Uint8Array(await curIcongrid.arrayBuffer());
+                        const imgBytesArray = [];
+                        for(let f of selectedFiles)
+                        {
+                            imgBytesArray.push(arrayBufferToBase64(await f.arrayBuffer()));
+                        }
+                        await packJob('Putting the icons in the grid');
+                        const finalBytes = wasm.make_icongrid_legacy(icongridBytes, imgBytesArray);
+                        displayImg.setAttribute('src', 'data:image/png;base64,' + base64EncArr(finalBytes));
+                        hasPreview = true;
+                        saveFile(finalBytes, 'iconGrid.png');
+                        doneJob('iconGrid.png', finalBytes.length);
+                    } catch (err) { stopped(err); }
                 }
                 else
                 {
@@ -125,10 +134,6 @@
         if(bad.length > 0) alert(`Not a PNG, left out: ${bad.map((f) => f.name).join(', ')}`);
     }
 </script>
-
-<dialog bind:this={loadingDlg} id="loading-dialog">
-    <p>Creating Icongrid....</p>
-</dialog>
 
 <div id="preview-div">
     <img bind:this={displayImg} src="" alt={"The " + ((isLegacy) ? "" : "final") + " icongrid will be displayed here."}>
@@ -259,15 +264,6 @@
         gap: 8px;
         padding: 0 12px;
         white-space: nowrap;
-    }
-
-    dialog#loading-dialog {
-        border: 0;
-        border-radius: var(--r-dialog);
-        background-color: var(--surface);
-        color: var(--text);
-        box-shadow: var(--shadow);
-        padding: 8px 24px;
     }
 
     @media screen and (max-width: 720px) {

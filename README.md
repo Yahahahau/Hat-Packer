@@ -152,6 +152,13 @@ But for developers, you need the [Rust](https://www.rust-lang.org/tools/install)
 ### v1.6.1
 - Checkbox resting states are now plain still images from the atlas (checked = last "turn on" frame, unchecked = "turn off idle", white or black by theme). They stay until the next click; the sprite strip is only used while the transition plays.
 
+### v4.4.0 - a new export window
+- While an export runs, your own frames drop into a small sheet, slot by slot, with the line colour of their animation. When the ZIP is ready they all jump into the hat, which gets its tick and a splash in the four arrow colours. File name and size are shown; it closes by itself, any tap skips it (the download has already started).
+- Used by every export: Spritesheet + XML, PNG sequence, characters for V-Slice / Psych / Codename, Icongrid (`src/components/ExportShow.svelte`, `src/exportshow.ts`).
+- The bar shows real progress while frames are read. During the one long calculation there is no percentage to know, so a light runs over the sheet instead; it keeps moving while the page is busy.
+- Fixed: an export that failed half-way left the window open for good. It now says what went wrong and can be closed.
+- The exported files are unchanged.
+
 ### v4.3.0 - Glide: one new motion system, letters that rise as you type, Beta
 - **One feel everywhere** (tokens in `src/styles.css`, script half in `src/motion.ts`): motion starts at once, never overshoots and lands softly. Presses 60 ms, colours 130 ms, menus / dialogs 280-380 ms, leaving 90-220 ms. The bouncing cards, hopping logo and hopping strip items are gone.
 - **Frame grid**: deleted frames fade where they were, the others glide into the gap, new frames rise in, undo plays the same way. Only cards on screen are animated.

@@ -4,7 +4,7 @@
     import { glideOut, reduced, roll } from '../motion';
     import { sortFilesNaturally, yieldToUI, naturalCompare, findOpaqueBounds } from '../importutils';
     import { readZip, matchAtlas, ZipImportError } from '../zipimport';
-    import { badFilenameChars, deferTask, getImageDimensions, hashImage, isPngFile, openFileDialog, removeNumericSuffix, saveFile, toSafeFilename, uidgen } from '../utils'
+    import { badFilenameChars, getImageDimensions, hashImage, isPngFile, openFileDialog, removeNumericSuffix, saveFile, toSafeFilename, uidgen } from '../utils'
     import AnimationView from './AnimationView.svelte';
     import XmlTableView from './XMLTableView.svelte';
     import { SpriteFrameData } from '../spriteframedata';
@@ -19,7 +19,9 @@
     import { get } from 'svelte/store';
     import { clearProject, makeProjectFile, openProjectFile, restoreAutosave, scheduleSave } from '../project/project';
     import { carryPose, poses, poseState, refOf } from '../poses/model';
-    import { buildCharacter } from '../poses/charexport';
+    import { ENGINE_NAMES, buildCharacter } from '../poses/charexport';
+    import ExportShow from './ExportShow.svelte';
+    import { PLACE, SLICE, doneJob, failJob, frameCells, openJob, packJob, stepJob } from '../exportshow';
     import type { GrowingPacker } from '../../../rust-img-lib/Cargo.toml';
 
     export let wasm: Wasm_T;
@@ -541,19 +543,10 @@
         setStatus('info', `Pasted ${plural(items.length)} ${lastSel >= 0 ? 'after frame ' + (lastSel + 1) : 'at the end'}.`);
     }
 
-    let exportName = '';   // character name made safe for file names
-    let exportNote = '';
-    let genPercent = 0;
-    let progTxt = 'Adding images: 0%';
-    let progDlg: HTMLDialogElement = null;
-    async function addImagesToPacker(postAdd: (gp: GrowingPacker) => void)
+    /** Spritesheet + XML, or a ZIP of single PNGs: read every frame, calculate, download. */
+    async function exportFrames(kind: 'sheet' | 'sequence')
     {
-        console.log(imgSettings);
-        if(busy)
-        {
-            // a generation is already running - ignore repeated clicks
-            return;
-        }
+        if(busy) return;   // a generation is already running - ignore repeated clicks
 
         // the character name is also the file name: characters a file system rejects (? * : / ...) are dropped
         // instead of refusing the export (the typed name is still used as the frame prefix)
@@ -565,10 +558,9 @@
                 : 'This name cannot be used as a file name. Try letters or numbers.');
             return;
         }
-        exportName = safeName;
+        const exportName = safeName;
         const dropped = badFilenameChars(charname);
-        const nameNote = dropped.length ? ` ("${dropped.join(' ')}" removed from the file name)` : '';
-        exportNote = nameNote;
+        const nameNote = dropped.length ? `"${dropped.join(' ')}" was left out of the file name` : '';
 
         if($spriteframes.length <= 0)
         {
@@ -577,28 +569,22 @@
         }
         setStatus('', '');
         busy = true;
-        progTxt = 'Adding images: 0%';
-        genPercent = 0;
-        progDlg.showModal();
-        const { GrowingPacker } = wasm;
-        const growingpacker = GrowingPacker.new(exportName, imgSettings.padding);
+        let growingpacker: GrowingPacker | null = null;
+        try {
+            await openJob(kind === 'sheet' ? 'Making the spritesheet' : 'Making the PNG sequence', frameCells($spriteframes));
+            growingpacker = wasm.GrowingPacker.new(exportName, imgSettings.padding);
 
-        const n_steps = Array.from($spritesheet_map.entries()).length + $spriteframes.length;
-        let curStepNumber = 0;
-        
-        deferTask(()=>{
-            for(const items of $spritesheet_map)
-            {
-                const key = items[0];
-                const data = items[1][0];
-                console.log("adding " + key + " to store!");
-                growingpacker.add_image_to_store(key, base64DecToArr(data, null));
-                curStepNumber++;
-                genPercent = curStepNumber/n_steps;
-                progTxt = `Adding images: ${Math.round(genPercent * 100)}%`;
-            }
-        });
-        deferTask(async ()=>{
+            const total = $spriteframes.length;
+            let done = 0, last = performance.now();
+            const step = async () => {
+                done++;
+                if(performance.now() - last < SLICE) return;
+                stepJob(PLACE * done / total, `Placing frame ${done} of ${total}`);
+                await yieldToUI();
+                last = performance.now();
+            };
+            for(const [ key, [ data ] ] of $spritesheet_map) growingpacker.add_image_to_store(key, base64DecToArr(data, null));
+
             let perFramePrefix = '';
             switch (imgSettings.prefixType) {
                 case 'character-name':
@@ -610,11 +596,12 @@
                 default:
                     break;
             }
-            for(const sprdat of $spriteframes)
+            // single images first, then the frames cut from spritesheets (the order the XML always had)
+            const frames = [ ...$spriteframes.filter((f) => f.type === 'single_frame'), ...$spriteframes.filter((f) => f.type === 'spritesheet_frame') ];
+            for(const sprdat of frames)
             {
                 switch (sprdat.type) {
                     case 'single_frame':
-                        console.log("Reading single frame" + sprdat.sprId);
                         const abuf = await sprdat.imgfileref.arrayBuffer();
                         if(sprdat.trim !== null)
                         {
@@ -654,78 +641,42 @@
                         );
                         break;
                     case 'spritesheet_frame':
-                        console.log("Putting spritesheet frame" + sprdat.sprId);
-                        deferTask(()=>{
-                            growingpacker.add_spritesheet_frame(
-                                // sprdat.sprId,
-                                sprdat.spritesheetId,
-                                ((imgSettings.usePrefixOnXMLFrames) ? perFramePrefix : '') + sprdat.animationPrefix,
-                                sprdat.rect.x,
-                                sprdat.rect.y,
-                                sprdat.rect.width,
-                                sprdat.rect.height,
-                                sprdat.transform.newWidth,
-                                sprdat.transform.newHeight,
-                                sprdat.transform.flipX,
-                                sprdat.transform.flipY,
-                                BigInt(sprdat.frameRect.frameX),
-                                BigInt(sprdat.frameRect.frameY),
-                                BigInt(sprdat.frameRect.frameWidth),
-                                BigInt(sprdat.frameRect.frameHeight),
-                                imgSettings.clipToBoundingBox
-                            )
-                        });
+                        growingpacker.add_spritesheet_frame(
+                            // sprdat.sprId,
+                            sprdat.spritesheetId,
+                            ((imgSettings.usePrefixOnXMLFrames) ? perFramePrefix : '') + sprdat.animationPrefix,
+                            sprdat.rect.x,
+                            sprdat.rect.y,
+                            sprdat.rect.width,
+                            sprdat.rect.height,
+                            sprdat.transform.newWidth,
+                            sprdat.transform.newHeight,
+                            sprdat.transform.flipX,
+                            sprdat.transform.flipY,
+                            BigInt(sprdat.frameRect.frameX),
+                            BigInt(sprdat.frameRect.frameY),
+                            BigInt(sprdat.frameRect.frameWidth),
+                            BigInt(sprdat.frameRect.frameHeight),
+                            imgSettings.clipToBoundingBox
+                        );
                         break;
                     default:
                         break;
                 }
-                curStepNumber++;
-                genPercent = curStepNumber/n_steps;
-                progTxt = `Adding images: ${Math.round(genPercent * 100)}%`;
+                await step();
             }
 
-            postAdd(growingpacker);
-        });
-    }
-
-    async function generateSpritesheetXML(growingpacker: GrowingPacker)
-    {
-        deferTask(()=>{
-            progTxt = 'Generating spritesheet and XML....';
-            deferTask(()=>{
-                try {
-                    const finalImage = growingpacker.make_packed_image();
-                    saveFile(finalImage, exportName + '.zip');
-                    setStatus('info', 'Done - ' + exportName + '.zip was downloaded.' + exportNote);
-                } catch (err) {
-                    console.error(err);
-                    setStatus('error', 'Could not generate the spritesheet: ' + err);
-                } finally {
-                    progDlg.close();
-                    busy = false;
-                }
-            });
-        });
-    }
-
-    async function generateImageSequence(growingpacker: GrowingPacker)
-    {
-        deferTask(()=>{
-            progTxt = 'Zipping individual frames....';
-            deferTask(()=>{
-                try {
-                    const finalImage = growingpacker.make_img_sequence(imgSettings.uniqueFramesOnly, imgSettings.sequenceFullCanvas);
-                    saveFile(finalImage, exportName + '.zip');
-                    setStatus('info', 'Done - ' + exportName + '.zip was downloaded.' + exportNote);
-                } catch (err) {
-                    console.error(err);
-                    setStatus('error', 'Could not generate the PNG sequence: ' + err);
-                } finally {
-                    progDlg.close();
-                    busy = false;
-                }
-            });
-        });
+            await packJob(kind === 'sheet' ? 'Packing and writing the XML' : 'Putting the PNGs in a ZIP');
+            const zip = kind === 'sheet' ? growingpacker.make_packed_image() : growingpacker.make_img_sequence(imgSettings.uniqueFramesOnly, imgSettings.sequenceFullCanvas);
+            saveFile(zip, exportName + '.zip');
+            doneJob(exportName + '.zip', zip.length, nameNote);
+        } catch (err) {
+            console.error(err);
+            failJob((kind === 'sheet' ? 'Could not make the spritesheet: ' : 'Could not make the PNG sequence: ') + (err instanceof Error ? err.message : err));
+        } finally {
+            try { growingpacker?.free(); } catch (e) { /* the packer stopped half-way */ }
+            busy = false;
+        }
     }
 
 
@@ -809,20 +760,19 @@
         if(!ref) { setStatus('error', 'Please add some images/spritesheets!'); return null; }
         if(!(charname ?? '').trim()) { setStatus('error', 'Please type a character name first - it is used as the file name.'); return null; }
         busy = true;
-        genPercent = 0; progTxt = 'Preparing...';
         setStatus('', '');
-        progDlg.showModal();
         try {
-            const res = await buildCharacter(wasm, list, ref, $spritesheet_map, { ...st.char, title: charname, padding: imgSettings.padding }, $spriteframes, (p, t) => { genPercent = p; progTxt = t; });
+            const on = list.filter((p) => !p.set.skip).flatMap((p) => p.frames);
+            await openJob(`Making the ${ENGINE_NAMES[st.char.engine]} character`, frameCells(on));
+            const res = await buildCharacter(wasm, list, ref, $spritesheet_map, { ...st.char, title: charname, padding: imgSettings.padding }, $spriteframes, stepJob, packJob);
             saveFile(res.zip, res.fileName);
-            setStatus('info', `Done - ${res.fileName} was downloaded.`);
+            doneJob(res.fileName, res.zip.length);
             return res;
         } catch (err) {
             console.error(err);
-            setStatus('error', 'Could not export the character: ' + (err instanceof Error ? err.message : err));
+            failJob('Could not make the character: ' + (err instanceof Error ? err.message : err));
             return null;
         } finally {
-            progDlg.close();
             busy = false;
         }
     }
@@ -845,8 +795,8 @@
         openXML: () => { xmlViewShown = true; },
         openAnimation: () => { animationViewShown = true; },
         openSettings: () => { settingsModalShown = true; },
-        exportXML: () => { addImagesToPacker(generateSpritesheetXML).then(() => {}); },
-        exportSequence: () => { addImagesToPacker(generateImageSequence).then(() => {}); },
+        exportXML: () => { exportFrames('sheet'); },
+        exportSequence: () => { exportFrames('sequence'); },
         newProject, saveProject, exportCharacter,
         openProject: () => openFileDialog(onProjectPicked, ZIP_ACCEPT, false),
         undo: doUndo, redo: doRedo,
@@ -858,15 +808,7 @@
     }
 </script>
 
-<dialog bind:this={progDlg} id="progress-dialog">
-	<div class="progress-box">
-        <label for="gen-progress">
-            {progTxt}
-        </label>
-        <progress id="gen-progress" value={Math.round(genPercent * 100)} max="100">
-        </progress>
-	</div>
-</dialog>
+<ExportShow />
 
 <Modal bind:showModal={spritesheetXMLModalShown}>
     <p slot="header">Add Spritesheet + XML</p>
@@ -953,27 +895,6 @@
         height: 36px;
         padding: 0;
         color: inherit;
-    }
-
-    dialog#progress-dialog {
-        border: 0;
-        border-radius: var(--r-dialog);
-        background-color: var(--surface);
-        color: var(--text);
-        box-shadow: var(--shadow);
-        width: min(420px, calc(100vw - 32px));
-        padding: 20px;
-    }
-
-    @media (prefers-reduced-motion: no-preference) {
-        dialog#progress-dialog[open] { animation: hp-rise 260ms var(--glide); }
-        dialog#progress-dialog[open]::backdrop { animation: hp-fade 200ms var(--ease-std); }
-    }
-
-    .progress-box {
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
     }
 
     .file-pick {

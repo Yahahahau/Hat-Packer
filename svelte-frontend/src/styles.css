@@ -565,6 +565,10 @@ html[data-layout="desktop"], html[data-layout="tablet"] { font-size: 15px; }
     button:enabled:active svg[data-icon="minimize"] { transform: scale(0.88); }
 }
 
+/* while an export runs (ExportShow.svelte) the pictures behind its window rest: every canvas is a layer of its own, and
+   sorting dozens of them again for each step of the window would double the time of an export */
+body.exporting #tab-container canvas { visibility: hidden; }
+
 /* removed frames fade out here (src/motion.ts), over the grid */
 .frame-ghosts { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
 .frame-ghost.frame-ghost { position: absolute; }

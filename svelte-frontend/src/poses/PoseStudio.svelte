@@ -118,7 +118,7 @@
         </div>
 
         <section class="center ws-card" aria-label="Stage">
-            <PoseStage bind:this={stage} {active} {ref} ghost={$poseView.ghost} playing={$poseView.play && !miniBusy} pixel={$poseState.char.pixel} padTop={phone ? 40 : 48} padBottom={phone ? 16 : 60} {cover} />
+            <PoseStage bind:this={stage} {active} {ref} ghost={$poseView.ghost} playing={$poseView.play && !miniBusy && !$wsApi.busy} pixel={$poseState.char.pixel} padTop={phone ? 40 : 48} padBottom={phone ? 16 : 60} {cover} />
             <div class="tag" data-note={noteOf(active.name)}><span class="note-dot"></span><strong>{active.name}</strong> <span class="num">{where}</span></div>
             {#if !phone}
                 <div class="tools" role="toolbar" aria-label="Stage tools">
