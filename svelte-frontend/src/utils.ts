@@ -10,6 +10,25 @@ import { readPngSizeFromFile } from './importutils';
  * @param {string} fileFilter 
  * @param {boolean} multpl 
  */
+// Android (also in Chrome's "Desktop site" mode, where the user agent says Linux)
+const isAndroid = () => {
+    const nav = navigator as any;
+    return /Android/i.test(nav.userAgent) || nav.userAgentData?.platform === 'Android' || (/Linux/i.test(nav.platform || '') && nav.maxTouchPoints > 1);
+};
+
+// When a page asks for pictures only, Android opens the photo picker: albums, no folders and no way to browse files.
+// Asking for one more, non-picture type makes it open the file browser instead.
+export const pickerAccept = (filter: string) => (isAndroid() && filter.split(',').every((t) => t.trim().startsWith('image/'))) ? filter + ',application/zip' : filter;
+
+// The file browser may offer other files too, so what was picked is checked by content (PNG signature), not by name.
+export async function isPngFile(f: File): Promise<boolean>
+{
+    try {
+        const b = new Uint8Array(await f.slice(0, 8).arrayBuffer());
+        return [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((v, i) => b[i] === v);
+    } catch (e) { return false; }
+}
+
 export function openFileDialog(onSelectFile: (e: Event)=>void, fileFilter: string, multpl:boolean = true):void
 {
     let felem = document.createElement('input');
@@ -21,7 +40,7 @@ export function openFileDialog(onSelectFile: (e: Event)=>void, fileFilter: strin
     // Not `display: none`: some mobile Safari versions are unreliable with hidden file inputs.
     // The input is kept off-screen and non-interactive instead, and always cleaned up afterwards.
     felem.setAttribute('style', 'position: fixed; left: -9999px; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none;');
-    felem.setAttribute('accept', fileFilter);
+    felem.setAttribute('accept', pickerAccept(fileFilter));
     felem.setAttribute('tabindex', '-1');
     felem.setAttribute('aria-hidden', 'true');
 

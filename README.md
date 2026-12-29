@@ -152,6 +152,11 @@ But for developers, you need the [Rust](https://www.rust-lang.org/tools/install)
 ### v1.6.1
 - Checkbox resting states are now plain still images from the atlas (checked = last "turn on" frame, unchecked = "turn off idle", white or black by theme). They stay until the next click; the sprite strip is only used while the transition plays.
 
+## v4.1.1 - Browse files on Android
+
+- *Add PNGs*, *Spritesheet (.png)*, *Add Icons* and *Add Icongrid* open the file browser on Android instead of the photo picker, which has no folders and no Browse. iPad and computers are unchanged.
+- The file browser can offer other files too, so picked files are checked: anything that is not a PNG is left out with a message, and a ZIP chosen with *Add PNGs* is imported as a ZIP.
+
 ## v4.1.0 - New checkbox, drawn in SVG
 
 - The sprite-strip checkbox is replaced by an SVG one (`src/components/Check.svelte`), sharp at every size. The box is a true square; the tick is made of two 45 degree strokes and sits exactly in the middle.

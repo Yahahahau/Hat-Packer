@@ -1,6 +1,6 @@
 <script lang="ts">
     import Check from '../components/Check.svelte';
-    import { openFileDialog, saveFile, toSafeFilename } from '../utils'
+    import { isPngFile, openFileDialog, saveFile, toSafeFilename } from '../utils'
     import { arrayBufferToBase64, base64EncArr } from '../b64utils';
     import { onDestroy } from 'svelte';
     import type { Wasm_T } from '../global';
@@ -96,7 +96,10 @@
 
     async function onIcongridAdd(e: Event)
     {
-        curIcongrid = (e.target as HTMLInputElement).files[0];
+        const f = (e.target as HTMLInputElement).files[0];
+        if(!f) return;
+        if(!(await isPngFile(f))) { alert(`"${f.name}" is not a PNG. Choose the icongrid picture (.png).`); return; }
+        curIcongrid = f;
         displayImg.setAttribute('src', 'data:image/png;base64,' + arrayBufferToBase64(await curIcongrid.arrayBuffer()));
                 hasPreview = true;
     }
@@ -113,9 +116,13 @@
     document.addEventListener('clearIcons', clearFiles);
 
 
-    function onFileSelection(e:Event)
+    async function onFileSelection(e:Event)
     {
-        selectedFiles = [ ...(e.target as HTMLInputElement).files ];
+        const picked = [ ...(e.target as HTMLInputElement).files ];
+        const png = await Promise.all(picked.map(isPngFile));
+        const bad = picked.filter((_, i) => !png[i]);
+        if(bad.length < picked.length) selectedFiles = picked.filter((_, i) => png[i]);
+        if(bad.length > 0) alert(`Not a PNG, left out: ${bad.map((f) => f.name).join(', ')}`);
     }
 </script>
 

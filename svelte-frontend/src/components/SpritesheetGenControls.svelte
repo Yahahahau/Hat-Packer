@@ -4,7 +4,7 @@
     import { cubicOut, cubicIn } from 'svelte/easing';
     import { sortFilesNaturally, yieldToUI, naturalCompare, findOpaqueBounds } from '../importutils';
     import { readZip, matchAtlas, ZipImportError } from '../zipimport';
-    import { badFilenameChars, deferTask, getImageDimensions, hashImage, openFileDialog, removeNumericSuffix, saveFile, toSafeFilename, uidgen } from '../utils'
+    import { badFilenameChars, deferTask, getImageDimensions, hashImage, isPngFile, openFileDialog, removeNumericSuffix, saveFile, toSafeFilename, uidgen } from '../utils'
     import AnimationView from './AnimationView.svelte';
     import XmlTableView from './XMLTableView.svelte';
     import { SpriteFrameData } from '../spriteframedata';
@@ -89,6 +89,11 @@
                     skipped.push(`${f.name} (already added)`);
                     continue;
                 }
+                if(!(await isPngFile(f)))
+                {
+                    skipped.push(`${f.name} (not a PNG)`);
+                    continue;
+                }
                 let dims: number[];
                 try {
                     dims = await getImageDimensions(f);
@@ -150,6 +155,8 @@
         // snapshot the FileList right away (the picker input is discarded after the change event)
         let picked = Array.from(target.files || []);
         if(picked.length === 0) return;
+        // a ZIP chosen here is imported like one chosen with "Add ZIP"
+        if(picked.length === 1 && /\.zip$/i.test(picked[0].name)) return onZipAdd(e);
         if(importing)
         {
             setStatus('error', 'An import is already running - please wait for it to finish.');
@@ -406,9 +413,16 @@
     let animPrefixInput = null;
     let selectAllCheckbox = null;
 
-    function onSpritesheetAdd(e)
+    async function onSpritesheetAdd(e)
     {
-        curSpritesheet = e.target.files[0];
+        const f = e.target.files[0];
+        if(!f) return;
+        if(!(await isPngFile(f)))
+        {
+            spritesheetModalError = `"${f.name}" is not a PNG. Choose the spritesheet picture (.png).`;
+            return;
+        }
+        curSpritesheet = f;
         spritesheetModalError = '';
     }
 
@@ -862,7 +876,7 @@
         <span class="file-name">{(curSpritesheet !== null) ? curSpritesheet.name : 'No file selected'}</span>
     </div>
     <div class="file-pick">
-        <button on:click={()=>{ openFileDialog(onXMLAdd, 'text/xml', false) }}><Icon name="code" /> XML File (.xml)</button>
+        <button on:click={()=>{ openFileDialog(onXMLAdd, '.xml,text/xml,application/xml', false) }}><Icon name="code" /> XML File (.xml)</button>
         <span class="file-name">{(curXML !== null) ? curXML.name : 'No file selected'}</span>
     </div>
     {#if spritesheetModalError}
