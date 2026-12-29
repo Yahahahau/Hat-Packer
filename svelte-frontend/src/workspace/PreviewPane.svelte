@@ -135,11 +135,11 @@
         let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
         for(const f of frames)
         {
-            const fw = f.frameRect.frameWidth || f.rect.width, fh = f.frameRect.frameHeight || f.rect.height;
+            // only what is visible counts: empty canvas around the drawing must not make it small
             const dx = -f.frameRect.frameX, dy = -f.frameRect.frameY;
             const dw = f.transform.newWidth || f.rect.width, dh = f.transform.newHeight || f.rect.height;
-            x0 = Math.min(x0, 0, dx); y0 = Math.min(y0, 0, dy);
-            x1 = Math.max(x1, fw, dx + dw); y1 = Math.max(y1, fh, dy + dh);
+            x0 = Math.min(x0, dx); y0 = Math.min(y0, dy);
+            x1 = Math.max(x1, dx + dw); y1 = Math.max(y1, dy + dh);
         }
         if(!isFinite(x0)) return { x: 0, y: 0, w: 1, h: 1 };
         return { x: x0, y: y0, w: Math.max(1, x1 - x0), h: Math.max(1, y1 - y0) };
@@ -410,7 +410,7 @@
 
         <div class="transport">
             <button type="button" aria-label="Previous frame" disabled={stripFrames.length < 2} on:click={() => pickFrame(curIdx - 1)}><Icon name="chevron-left" /></button>
-            <button class="btn-primary play-btn" disabled={stripFrames.length < 1} on:click={togglePlay}>
+            <button class="play-btn" class:btn-primary={!compact} disabled={stripFrames.length < 1} on:click={togglePlay}>
                 <Icon name={(animController?.isPlaying) ? 'pause' : 'play'} />
                 { (animController?.isPlaying) ? 'Pause' : 'Play' }
             </button>
@@ -495,8 +495,7 @@
         flex: 1 1 auto;
         min-height: 160px;
         overflow: hidden;
-        border: var(--line);
-        border-radius: var(--r-inner);
+        border-radius: var(--r-window);
         background-color: var(--checker-a);
         background-image:
             linear-gradient(45deg, var(--checker-b) 25%, transparent 25%, transparent 75%, var(--checker-b) 75%),
@@ -506,7 +505,7 @@
         touch-action: none;           /* drag pans and pinch zooms the preview, not the page */
         outline: none;
     }
-    .stage:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+    .stage:focus-visible { box-shadow: inset 0 0 0 2px var(--accent-line); }
     .stage.pannable { cursor: grab; }
     .stage.pannable:active { cursor: grabbing; }
 
@@ -523,9 +522,7 @@
         position: absolute;
         z-index: 1;
         background: var(--overlay-bg);
-        border: var(--line);
-        border-radius: var(--r-chip);
-        box-shadow: var(--shadow-1);
+        border-radius: var(--r-ctl);
     }
     .zoom-bar {
         right: 8px;
@@ -579,11 +576,12 @@
         scroll-snap-align: center;
         display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
         width: 72px; height: 72px; padding: 3px; min-height: 0;
-        border: 2px solid var(--border);
+        border: 2px solid transparent;
         border-radius: var(--radius-sm);
-        background: var(--surface);
+        background: var(--cel);
     }
-    .strip-item.on { border-color: var(--accent); background: var(--accent-soft); }
+    .strip-item.strip-item.on { border-color: var(--accent-line); background: var(--accent-soft); }
+    .strip-item.strip-item:not(.on), .strip-item.strip-item:not(.on):hover { background: var(--cel); }
     .strip-item canvas { position: static; max-width: 100%; max-height: 48px; width: auto; height: auto; image-rendering: auto; }
     .strip-item span { font-size: 0.68rem; color: var(--text-muted); }
     .transport { flex: none; display: flex; align-items: center; gap: 8px; }
@@ -647,9 +645,9 @@
         align-items: center;
         gap: 6px;
         pointer-events: none;
-        padding: 3px 9px;
-        font-family: var(--font-mono);
-        font-size: var(--fs-mono);
+        padding: 4px 11px;
+        font-size: 0.82rem;
+        font-weight: 500;
         color: var(--text);
         white-space: nowrap;
     }

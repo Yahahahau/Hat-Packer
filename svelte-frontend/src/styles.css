@@ -1,80 +1,90 @@
 /* ---------- Design tokens ---------- */
-/* "Workbench": a calm, neutral software UI. Flat surfaces separated by hairlines and small elevation steps,
-   one monochrome accent, small radii, IBM Plex for text (Latin + Thai) and numbers.
-   Dark and light are designed separately (own surfaces, borders, shadows, checkerboard), not inverted. */
+/* "Cel": the page is one plain sheet. No boxes, no outlines, no patterns around things; only the artwork gets a
+   surface (a tinted cel), so it is always the first thing you see. Two sources of colour:
+   - blue comes from the hand-drawn check mark that sits on every frame: selection and the main action
+   - the four note colours belong to the animations (left purple, down cyan, up green, right red). They are data,
+     never decoration: a line under the frames shows which animation they belong to and how long it is.
+   Dark and light are designed separately (own surfaces, shadows, cels), not inverted. */
 :root {
-    --bg: #131417;
+    --bg: #20262d;
     --bg-image: none;
-    --surface: #1a1b1f;       /* windows, cards, header */
-    --surface-2: #212227;     /* inputs, raised rows */
-    --surface-3: #2a2c32;     /* selected */
-    --border: #2d2f35;
-    --border-strong: #4a4d56;
-    --border-input: #383a41;
-    --outline: #2a2c31;       /* hairline around windows */
+    --surface: #2a313a;       /* things that float: menus, dialogs, mini window */
+    --surface-2: #2c343d;     /* controls, inputs */
+    --surface-3: #38424d;     /* hover, current item */
+    --border: #38424d;
+    --border-strong: #74818f;
+    --border-input: #46515d;
+    --outline: transparent;   /* boxes have no outline */
+    --hair: #333c46;          /* the few lines that separate content */
 
-    --text: #ececef;
-    --text-muted: #9b9ea7;
+    --text: #eef2f6;
+    --text-muted: #b2bdc9;
 
-    --accent: #ececef;        /* primary action: light on dark */
-    --accent-hover: #ffffff;
-    --accent-soft: rgba(236, 236, 239, 0.08);
-    --accent-contrast: #131417;
-    --accent-text: #ececef;
-    --mark: #ff5a5f;          /* the single red detail (badges, progress) */
+    --accent: #2a71e8;        /* the check mark's blue, a step deeper so white text is readable on it */
+    --accent-hover: #3b80f2;
+    --accent-line: #5c9dff;   /* rings, focus, links */
+    --accent-soft: rgba(92, 157, 255, 0.16);
+    --accent-contrast: #ffffff;
+    --accent-text: #8dbaff;
+    --mark: #f0b429;          /* warnings */
 
-    --danger: #ff7a7f;
-    --danger-soft: rgba(255, 90, 95, 0.12);
-    --success: #4fcb8d;
+    --danger: #ff8d8d;
+    --danger-soft: rgba(255, 120, 120, 0.14);
+    --success: #4ccb8f;
 
-    --shadow: 0 12px 32px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3);
-    --backdrop: rgba(6, 7, 9, 0.62);
-    --checker-a: #1c1d21;
-    --checker-b: #232429;
-    --stage-a: #4a4e58; --stage-b: #525661;   /* Pose Studio stage: mid grey, so black outlines AND light colours show */
-    --stage-line: #a7abb6;
-    --overlay-bg: rgba(26, 27, 31, 0.92);   /* small chips on top of the preview */
+    /* the notes */
+    --note-left: #d267ae; --note-down: #2cc3dd; --note-up: #4fc85c; --note-right: #ff6469;
+    --note-idle: #8c9aa9; --note-other: #e2a93b;
+
+    --shadow: 0 18px 48px rgba(8, 11, 15, 0.5), 0 2px 8px rgba(8, 11, 15, 0.3);
+    --backdrop: rgba(13, 17, 22, 0.6);
+    --cel: #3c4651;           /* behind artwork: mid tone, so black outlines and light colours both show */
+    --checker-a: #414c58;
+    --checker-b: #46515e;
+    --stage-a: #46515e; --stage-b: #4b5764;
+    --stage-line: #a3b0bd;
+    --overlay-bg: rgba(32, 38, 45, 0.86);
 
     /* ---- design system (shared by every layout and component) ---- */
     /* spacing scale */
     --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
-    /* radii: small and consistent. controls 8, windows 10, cards 12, chips 6 (pill only for tiny badges) */
-    --r-pill: 999px; --r-ctl: 8px; --r-card: 12px; --r-window: 10px; --r-inner: 8px; --r-chip: 6px;
+    /* radii follow size: chip 6, control 10, cel 14, stage 18, dialog 20 */
+    --r-pill: 999px; --r-ctl: 10px; --r-card: 16px; --r-window: 18px; --r-inner: 12px; --r-chip: 7px; --r-cel: 14px; --r-dialog: 20px;
     --line: 1px solid var(--outline);
-    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.25);
+    --shadow-1: none;
     --shadow-2: var(--shadow);
     /* type roles */
-    --fs-display: 1.35rem;  /* workspace titles */
-    --fs-title: 1rem;       /* window / section titles */
-    --fs-body: 0.9rem;      /* descriptions, values */
-    --fs-ctl: 0.86rem;      /* buttons, nav */
-    --fs-label: 0.7rem;     /* eyebrow labels: small caps, tracked */
-    --fs-mono: 0.8rem;      /* XML and numbers */
-    --ls-label: 0.08em;
+    --fs-display: 1.5rem;
+    --fs-title: 1.02rem;
+    --fs-body: 0.9rem;
+    --fs-ctl: 0.88rem;
+    --fs-label: 0.84rem;
+    --fs-mono: 0.8rem;
+    --ls-label: 0;
 
-    /* type: one family. Plex Sans (Latin) + Plex Sans Thai, Plex Mono for XML and numbers.
-       --font-serif is kept as a name (headings use it) but is the same sans family now. */
-    --font-ui: "IBM Plex Sans", "IBM Plex Sans Thai", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+    /* type: one family for Latin and Thai. Mono is only for XML. */
+    --font-ui: "Bai Jamjuree", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
     --font-serif: var(--font-ui);
     --font-read: var(--font-ui);
     --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
 
-    /* buttons (flat; the depth variables stay so nothing else breaks) */
+    /* buttons: a soft tint, no outline. Only the main action is filled. */
     --btn-depth: 0px;
     --btn-press: 1px;
     --btn-face: var(--surface-2);
-    --btn-face-hover: #282a30;
-    --btn-edge: #3a3c43;
+    --btn-face-hover: var(--surface-3);
+    --btn-edge: transparent;
     --btn-text: var(--text);
     --btn-primary-edge: transparent;
-    --btn-danger-face: rgba(255, 90, 95, 0.08);
-    --btn-danger-edge: rgba(255, 110, 115, 0.45);
-    /* soft vertical shading on buttons: a little light at the top, a little shade at the bottom */
-    --btn-grad: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 55%, rgba(0, 0, 0, 0.12));
-    --btn-grad-primary: linear-gradient(180deg, #ffffff, #d9dae0);
-    --btn-grad-primary-hover: linear-gradient(180deg, #ffffff, #e6e7ec);
-    --btn-grad-danger: linear-gradient(180deg, rgba(255, 120, 125, 0.16), rgba(255, 90, 95, 0.06));
-    --tab-grad: linear-gradient(180deg, #ffffff, #dcdde3);
+    --btn-danger-face: rgba(255, 120, 120, 0.1);
+    --btn-danger-edge: transparent;
+    --btn-grad: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0));
+    --btn-grad-primary: linear-gradient(180deg, #2b72e8, #1d5ccd);
+    --btn-grad-primary-hover: linear-gradient(180deg, #397ff0, #2467dc);
+    --btn-grad-danger: none;
+    --pill: #4a5664;          /* the sliding highlight in switches */
+    --pill-shadow: 0 1px 3px rgba(8, 11, 15, 0.35);
+    --tab-grad: none;
 
     /* motion tokens: one system for the whole UI (unchanged) */
     --ease-std: cubic-bezier(0.4, 0, 0.2, 1);   /* standard transitions (hover, press, state changes) */
@@ -100,60 +110,66 @@
     --modal-lg-h: 820px;
     --modal-gutter: 10px;
 
-    --radius: 10px;
-    --radius-sm: 8px;
+    --radius: 14px;
+    --radius-sm: 10px;
     --tap: 34px; /* compact size for mouse; touch devices get 44px below */
 
     color-scheme: dark;
 }
 
-/* Light: its own palette. Soft grey page (not glaring white), white windows lifted by a border AND a fine
-   shadow, inputs on a tinted field with a visible border, dark text with real contrast, a quiet checkerboard. */
+/* Light: white paper, cool grey cels, blue-black ink. */
 :root.light-mode, .light-mode {
-    --bg: #eceef2;
+    --bg: #ffffff;
     --bg-image: none;
     --surface: #ffffff;
-    --surface-2: #f5f6f8;
-    --surface-3: #e7eaef;
-    --border: #d9dde3;
-    --border-strong: #8d949f;
-    --border-input: #c3c8d0;
-    --outline: #d6dae0;
+    --surface-2: #f0f3f6;
+    --surface-3: #e3e8ee;
+    --border: #e3e8ee;
+    --border-strong: #8492a1;
+    --border-input: #cad2db;
+    --outline: transparent;
+    --hair: #e8ecf0;
 
-    --text: #15171c;
-    --text-muted: #555b66;
+    --text: #18212c;
+    --text-muted: #586575;
 
-    --accent: #1b1d22;
-    --accent-hover: #33363e;
-    --accent-soft: rgba(27, 29, 34, 0.07);
+    --accent: #1f69e0;
+    --accent-hover: #2d78f0;
+    --accent-line: #3080f8;
+    --accent-soft: rgba(48, 128, 248, 0.11);
     --accent-contrast: #ffffff;
-    --accent-text: #15171c;
-    --mark: #e5484d;
+    --accent-text: #1a5cc7;
+    --mark: #b87a00;
 
-    --danger: #c22a3a;
-    --danger-soft: rgba(194, 42, 58, 0.08);
-    --success: #1a8a55;
+    --danger: #c23342;
+    --danger-soft: rgba(210, 50, 66, 0.09);
+    --success: #17905a;
 
-    --shadow: 0 12px 32px rgba(17, 24, 39, 0.12), 0 2px 6px rgba(17, 24, 39, 0.06);
-    --shadow-1: 0 1px 2px rgba(17, 24, 39, 0.06);
-    --backdrop: rgba(28, 32, 40, 0.32);
-    --checker-a: #ffffff;
-    --checker-b: #eff1f4;
-    --stage-a: #ffffff; --stage-b: #eff1f4;
-    --stage-line: #8d949f;
-    --overlay-bg: rgba(255, 255, 255, 0.94);
+    --note-left: #c24b99; --note-down: #0fb0cd; --note-up: #2fae42; --note-right: #ee4249;
+    --note-idle: #8492a1; --note-other: #d99a1c;
 
-    --btn-face: #ffffff;
-    --btn-face-hover: #f2f4f7;
-    --btn-edge: #c9ced6;
+    --shadow: 0 18px 48px rgba(24, 33, 44, 0.16), 0 2px 8px rgba(24, 33, 44, 0.08);
+    --shadow-1: none;
+    --backdrop: rgba(24, 33, 44, 0.32);
+    --cel: #ebeff3;
+    --checker-a: #eef1f5;
+    --checker-b: #e7ebf0;
+    --stage-a: #eef1f5; --stage-b: #e7ebf0;
+    --stage-line: #8492a1;
+    --overlay-bg: rgba(255, 255, 255, 0.9);
+
+    --btn-face: var(--surface-2);
+    --btn-face-hover: var(--surface-3);
+    --btn-edge: transparent;
     --btn-primary-edge: transparent;
-    --btn-danger-face: #ffffff;
-    --btn-danger-edge: rgba(194, 42, 58, 0.45);
-    --btn-grad: linear-gradient(180deg, #ffffff, #f1f3f6);
-    --btn-grad-primary: linear-gradient(180deg, #3a3e47, #16181d);
-    --btn-grad-primary-hover: linear-gradient(180deg, #474b55, #23262d);
-    --btn-grad-danger: linear-gradient(180deg, #fff6f6, #fde8e9);
-    --tab-grad: linear-gradient(180deg, #3a3e47, #16181d);
+    --btn-danger-face: #fdeff0;
+    --btn-danger-edge: transparent;
+    --btn-grad: linear-gradient(180deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0));
+    --btn-grad-primary: linear-gradient(180deg, #2b72e8, #1a58c8);
+    --btn-grad-primary-hover: linear-gradient(180deg, #387ef0, #2064d8);
+    --btn-grad-danger: none;
+    --pill: #ffffff;
+    --pill-shadow: 0 1px 3px rgba(24, 33, 44, 0.16), 0 0 0 0.5px rgba(24, 33, 44, 0.05);
 
     color-scheme: light;
 }
@@ -170,7 +186,7 @@ body {
 }
 
 /* ---------- Buttons ----------
-   Bordered button on a raised face; the primary action is filled with the accent.
+   A soft tint without an outline; only the primary action is filled.
    Timings, easing and the press scale are unchanged. */
 button,
 .chip,
@@ -183,7 +199,7 @@ button,
     background-image: var(--btn-grad);
     color: var(--btn-text);
     font-family: var(--font-ui);
-    font-size: 0.86rem;
+    font-size: var(--fs-ctl);
     font-weight: 500;
     letter-spacing: 0;
     box-shadow: var(--shadow-1);
@@ -223,7 +239,7 @@ input:focus-visible,
 select:focus-visible,
 summary:focus-visible,
 tr:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-line);
     outline-offset: 2px;
 }
 
@@ -234,16 +250,15 @@ select {
     padding: 0 10px;
     border: 1px solid var(--border-input);
     border-radius: var(--r-ctl);
-    background-color: var(--surface-2);
+    background-color: var(--bg);
     color: var(--text);
 }
-.light-mode input[type="text"], .light-mode input[type="number"], .light-mode select { background-color: #ffffff; }
 input::placeholder { color: var(--text-muted); opacity: 0.8; }
 
 input[type="text"]:focus,
 input[type="number"]:focus,
 select:focus {
-    border-color: var(--accent);
+    border-color: var(--accent-line);
 }
 
 input:disabled {
@@ -257,6 +272,25 @@ input[type="radio"] {
     flex: none;
 }
 
+/* sliders: a thin quiet track, the knob carries the colour */
+input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 32px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: var(--border-input); }
+input[type="range"]::-moz-range-track { height: 4px; border-radius: 4px; background: var(--border-input); }
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 20px; height: 20px; margin-top: -8px; border: 0; border-radius: 50%;
+    background: var(--accent); transition: transform var(--dur-press) var(--ease-std);
+}
+input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: var(--accent); }
+input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
+input[type="range"]:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; border-radius: 6px; }
+
 progress {
     width: 100%;
     height: 10px;
@@ -264,23 +298,28 @@ progress {
 }
 
 fieldset {
-    border: 1px solid var(--border);
-    border-radius: var(--r-window);
+    border: 0;
+    border-radius: var(--r-card);
     background-color: var(--surface-2);
-    padding: 12px 14px;
+    padding: 14px 16px 16px;
     margin: 0;
+    min-width: 0;
 }
 
+/* floated = an ordinary first line inside the group instead of a label cut into its edge */
 legend {
-    padding: 0 6px;
+    float: left;
+    width: 100%;
+    grid-column: 1 / -1;
+    padding: 0;
     font-weight: 600;
-    color: var(--text-muted);
-    font-size: 0.78rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+    color: var(--text);
+    font-size: var(--fs-body);
 }
+fieldset input[type="text"], fieldset input[type="number"], fieldset select { background-color: var(--surface); }
 
 code {
+    color: var(--text);
     background-color: var(--surface-3);
     padding: 1px 5px;
     border-radius: 4px;
@@ -295,6 +334,9 @@ dialog {
     --radius-sm: 8px;
 }
 
+/* dialogs are one step lighter in dark mode, so the tints inside them are too */
+:root:not(.light-mode) dialog { --surface-2: #35404b; --surface-3: #43505d; --border-input: #56636f; --hair: #3f4a56; }
+
 dialog::backdrop {
     background: var(--backdrop);
 }
@@ -303,8 +345,9 @@ dialog::backdrop {
 .modal-footer > button:first-child:not(:last-child) {
     background-color: var(--accent);
     background-image: var(--btn-grad-primary);
-    border-color: var(--accent);
+    border-color: transparent;
     color: var(--accent-contrast);
+    font-weight: 600;
 }
 
 .btn-primary:enabled:hover,
@@ -359,9 +402,8 @@ legend, .xmlview-input, .scale-field, .field > span, #character-name-control > l
     font-family: var(--font-ui);
     letter-spacing: 0.01em;
 }
-code, textarea, dialog table input, input[type="number"], .xml-mono {
-    font-family: var(--font-mono);
-}
+code, textarea, .xml-mono { font-family: var(--font-mono); }
+input[type="number"] { font-variant-numeric: tabular-nums; }
 
 @media (prefers-reduced-motion: reduce) {
     button,
@@ -394,17 +436,17 @@ code, textarea, dialog table input, input[type="number"], .xml-mono {
    phone < 640px, tablet 640-1023px, desktop >= 1024px.
    ===================================================================== */
 html[data-layout="phone"] {
-    --pad: 6px; --pad-x: 6px; --gap: 6px; --gap-lg: 10px;
+    --pad: 8px; --pad-x: 14px; --gap: 10px; --gap-lg: 10px;
     --frame-min: 104px;
     --modal-w: 100vw; --modal-lg-w: 100vw; --modal-lg-h: 100dvh; --modal-gutter: 4px;
 }
 html[data-layout="tablet"] {
-    --pad: 8px; --pad-x: 12px; --gap: 8px; --gap-lg: 16px;
+    --pad: 12px; --pad-x: 20px; --gap: 14px; --gap-lg: 16px;
     --frame-min: 128px;
     --modal-w: 520px; --modal-lg-w: 960px; --modal-lg-h: 760px; --modal-gutter: 12px;
 }
 html[data-layout="desktop"] {
-    --pad: 8px; --pad-x: 14px; --gap: 10px; --gap-lg: 20px;
+    --pad: 14px; --pad-x: 24px; --gap: 16px; --gap-lg: 20px;
     --frame-min: 136px;
     --panel-w: 300px;
     --modal-w: 520px; --modal-lg-w: 1180px; --modal-lg-h: 820px; --modal-gutter: 16px;
@@ -422,7 +464,7 @@ html[data-layout="phone"] { --tap: 44px; }
 
 /* very short windows (e.g. phone in landscape): trim vertical space */
 @media (max-height: 520px) {
-    :root { --pad: 4px; --gap: 4px; }
+    html[data-layout] { --pad: 6px; --gap: 6px; }
 }
 
 /* ---------- Phone: compact, thumb-friendly layout ----------
@@ -440,7 +482,7 @@ html[data-layout="phone"] #app-shell #app-header {
 html[data-layout="phone"] #app-shell #brand-logo { height: 26px; }
 html[data-layout="phone"] #app-shell #title { font-size: 1rem; }
 html[data-layout="phone"] #app-shell #header-tools { display: contents; }
-html[data-layout="phone"] #app-shell #theme-toggle { grid-column: 2; grid-row: 1; margin: 0 0 var(--btn-depth); padding: 0 10px; }
+html[data-layout="phone"] #app-shell #theme-toggle { grid-column: 2; grid-row: 1; margin: 0; }
 html[data-layout="phone"] #app-shell #character-name-control { grid-column: 1 / -1; grid-row: 2; }
 html[data-layout="phone"] #app-shell #character-name-control #char-name { width: 100%; min-height: 36px; }
 html[data-layout="phone"] #app-shell #app-tabs { grid-column: 1 / -1; grid-row: 3; padding-bottom: var(--btn-depth); max-width: none; }
@@ -512,9 +554,7 @@ html[data-layout="desktop"], html[data-layout="tablet"] { font-size: 15px; }
     font-family: var(--font-ui);
     font-size: var(--fs-label);
     font-weight: 600;
-    letter-spacing: var(--ls-label);
-    text-transform: uppercase;
-    color: var(--text-muted);
+    color: var(--text);
 }
 .ws-title {
     margin: 0;
@@ -524,7 +564,7 @@ html[data-layout="desktop"], html[data-layout="tablet"] { font-size: 15px; }
     line-height: 1.25;
     color: var(--text);
 }
-.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.num { font-variant-numeric: tabular-nums; }
 .icon-only {
     width: var(--tap);
     padding: 0;
@@ -538,22 +578,29 @@ html[data-layout="desktop"], html[data-layout="tablet"] { font-size: 15px; }
     display: inline-flex;
     padding: 3px;
     gap: 2px;
-    border: var(--line);
-    border-radius: var(--r-ctl);
+    border-radius: 11px;
     background: var(--surface-2);
 }
-.seg > button { border-color: transparent; background: transparent; background-image: none; box-shadow: none; border-radius: 6px; min-height: calc(var(--tap) - 8px); }
+.seg > button { border-color: transparent; background: transparent; background-image: none; box-shadow: none; border-radius: 8px; min-height: calc(var(--tap) - 6px); }
+.seg > button[aria-pressed="false"], .seg > button[aria-selected="false"] { color: var(--text-muted); }
+.seg > button:enabled:hover { background: transparent; color: var(--text); }
 .seg > button[aria-pressed="true"], .seg > button[aria-selected="true"] {
-    background: var(--accent);
-    background-image: var(--btn-grad-primary);
-    color: var(--accent-contrast);
+    background: var(--pill);
+    box-shadow: var(--pill-shadow);
+    color: var(--text);
 }
-.vsep { width: 1px; align-self: stretch; margin: 6px var(--sp-1); background: var(--border); flex: none; }
-.ws-card {
-    background: var(--surface);
-    border: var(--line);
-    border-radius: var(--r-card);
-}
+.vsep { width: 1px; align-self: stretch; margin: 8px var(--sp-1); background: var(--hair); flex: none; }
+/* a region of the workspace: just a place on the page, it draws nothing itself */
+.ws-card { background: transparent; border: 0; }
+
+/* which animation something belongs to (src/notes.ts): sets --note for the lines and dots inside */
+[data-note] { --note: var(--note-other); }
+[data-note="idle"] { --note: var(--note-idle); }
+[data-note="left"] { --note: var(--note-left); }
+[data-note="down"] { --note: var(--note-down); }
+[data-note="up"] { --note: var(--note-up); }
+[data-note="right"] { --note: var(--note-right); }
+.note-dot { flex: none; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--note); }
 
 /* where the floating status toast sits: above the phone's bottom navigation, low on tablet / PC */
 :root { --toast-bottom: 24px; }
@@ -561,7 +608,7 @@ html[data-layout="phone"] { --toast-bottom: 92px; }
 html[data-layout="phone"][data-orient="landscape"] { --toast-bottom: 12px; }
 
 /* XML Inspector table: technical values in mono, digits aligned */
-dialog table td { font-family: var(--font-mono); font-size: var(--fs-mono); font-variant-numeric: tabular-nums; }
+dialog table td { font-size: 0.86rem; font-variant-numeric: tabular-nums; }
 
 
 /* ---------- Shape tween (src/morph.ts, View Transitions) ----------
@@ -590,8 +637,7 @@ dialog table td { font-family: var(--font-mono); font-size: var(--fs-mono); font
 /* windows / panels: the box itself stays solid while it morphs (the shape), only the content cross-fades */
 ::view-transition-group(tab-frames), ::view-transition-group(tab-panel),
 ::view-transition-group(pc-stage), ::view-transition-group(pc-win-preview), ::view-transition-group(pc-win-inspector) {
-    background-color: var(--surface);
-    box-shadow: inset 0 0 0 1px var(--outline);
+    background-color: var(--bg);
 }
 /* the page itself swaps at once */
 ::view-transition-group(root) { animation: none; border-radius: 0; overflow: visible; }
@@ -608,10 +654,9 @@ dialog table td { font-family: var(--font-mono); font-size: var(--fs-mono); font
     height: var(--pill-h, 0px);
     transform: translate(var(--pill-x, 0px), var(--pill-y, 0px));
     opacity: var(--pill-o, 0);
-    border-radius: 6px;
-    background-color: var(--accent);
-    background-image: var(--btn-grad-primary);
-    box-shadow: var(--shadow-1);
+    border-radius: 8px;
+    background-color: var(--pill);
+    box-shadow: var(--pill-shadow);
     pointer-events: none;
 }
 .has-pill.pill-ready::before {
@@ -623,7 +668,7 @@ dialog table td { font-family: var(--font-mono); font-size: var(--fs-mono); font
 }
 .has-pill > button,
 .has-pill > button[aria-pressed="true"],
-.has-pill > button[aria-selected="true"] { background: transparent; background-image: none; }
+.has-pill > button[aria-selected="true"] { background: transparent; background-image: none; box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .has-pill.pill-ready::before { transition: none; } }
 @media (prefers-reduced-motion: reduce) {
     ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }

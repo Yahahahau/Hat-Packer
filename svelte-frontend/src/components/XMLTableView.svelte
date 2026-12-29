@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Icon from './Icon.svelte';
     import Modal from "./Modal.svelte";
     import type { SpriteFrameData } from "../spriteframedata";
     import { AnimationController } from "../animationcontroller";
@@ -279,7 +280,7 @@
     <div id="view-container">
         <section id="table-pane" aria-label="Frame table">
             <div class="table-toolbar">
-                <span class="muted">{$spriteframes.length} frame{$spriteframes.length === 1 ? '' : 's'} &middot; {selectedRows.length} checked</span>
+                <span class="muted">{$spriteframes.length} frame{$spriteframes.length === 1 ? '' : 's'}, {selectedRows.length} checked</span>
                 <button class="modify-btn-large-screen" disabled={selectedRows.length < 1} on:click={() => showGroupChangeModal = true}>Modify selected</button>
             </div>
             <div id="table-div">
@@ -328,7 +329,7 @@
         <section id="inspector" aria-label="Frame inspector">
             <div id="mini-table-view">
                 <div class="mini-controls-horizontal">
-                    <button disabled={$spriteframes.length < 1} on:click={async () => { _handleRowClick(((currSelectedRow - 1) < 0 ? $spriteframes.length - 1 : currSelectedRow - 1)); await drawFrameWithBox($spriteframes[currSelectedRow]); }}>&lt; Previous</button>
+                    <button class="icon-only" aria-label="Previous frame" disabled={$spriteframes.length < 1} on:click={async () => { _handleRowClick(((currSelectedRow - 1) < 0 ? $spriteframes.length - 1 : currSelectedRow - 1)); await drawFrameWithBox($spriteframes[currSelectedRow]); }}><Icon name="chevron-left" /></button>
                     <table class="not-selectable">
                         <thead>
                             <tr>
@@ -341,16 +342,16 @@
                         <tbody>
                             <tr>
                                 <td><input disabled={$spriteframes.length < 1 || currSelectedRow === null} type="checkbox" name="test" id="test" checked={selectedRows.indexOf(currSelectedRow) >= 0} on:change={async (e)=>{ _handleRowClick(currSelectedRow); await drawFrameWithBox($spriteframes[currSelectedRow]); onRowChecked(e, currSelectedRow); }}></td>
-                                <td>{curSprFrame && curSprFrame.animationPrefix}</td>
-                                <td>{curSprFrame && curSprFrame.rect.width}</td>
-                                <td>{curSprFrame && curSprFrame.rect.height}</td>
+                                <td>{curSprFrame ? curSprFrame.animationPrefix : '-'}</td>
+                                <td>{curSprFrame ? curSprFrame.rect.width : '-'}</td>
+                                <td>{curSprFrame ? curSprFrame.rect.height : '-'}</td>
                             </tr>
                         </tbody>
                     </table>
-                    <button disabled={$spriteframes.length < 1} on:click={async () => { _handleRowClick((currSelectedRow + 1) % $spriteframes.length); await drawFrameWithBox($spriteframes[currSelectedRow]); }}>Next &gt;</button>
+                    <button class="icon-only" aria-label="Next frame" disabled={$spriteframes.length < 1} on:click={async () => { _handleRowClick((currSelectedRow + 1) % $spriteframes.length); await drawFrameWithBox($spriteframes[currSelectedRow]); }}><Icon name="chevron-right" /></button>
                 </div>
-                <p>You have selected {selectedRows.length} frames</p>
-                <button disabled={selectedRows.length < 1} on:click={() => showGroupChangeModal = true}>Modify selection</button>
+                <div class="mini-sel"><span>{selectedRows.length} frame{selectedRows.length === 1 ? '' : 's'} checked</span>
+                <button disabled={selectedRows.length < 1} on:click={() => showGroupChangeModal = true}>Modify selection</button></div>
             </div>
 
             <div class="preview-bar">
@@ -516,7 +517,6 @@
         overflow: auto;
         overscroll-behavior: contain;
         -webkit-overflow-scrolling: touch;
-        border: 1px solid var(--border);
         border-radius: var(--radius);
         background: var(--surface);
     }
@@ -536,7 +536,7 @@
 
     th, td {
         padding: 8px 10px;
-        border-bottom: 1px solid var(--border);
+        border-bottom: 1px solid var(--hair);
         text-align: right;
         white-space: nowrap;
     }
@@ -557,7 +557,7 @@
         position: sticky;
         top: 0;
         z-index: 1;
-        background: var(--surface-3);
+        background: var(--surface-2);
         font-weight: 600;
         font-size: 0.8rem;
         color: var(--text-muted);
@@ -574,7 +574,7 @@
     tr:global(.cell-selected),
     tr:global(.cell-selected):hover {
         background-color: var(--accent-soft);
-        box-shadow: inset 3px 0 0 var(--accent);
+        box-shadow: inset 3px 0 0 var(--accent-line);
     }
 
     td input[type="checkbox"] {
@@ -600,7 +600,6 @@
         overflow: auto;
         overscroll-behavior: contain;
         -webkit-overflow-scrolling: touch;
-        border: 1px solid var(--border);
         border-radius: var(--radius);
         background-color: var(--checker-a);
         background-image:
@@ -623,6 +622,7 @@
 
     .controls-horizontal fieldset {
         display: grid;
+        align-items: end;
         gap: 8px;
         min-width: 0;
         padding: 8px 12px 12px;
@@ -709,9 +709,9 @@
         display: none;
     }
 
-    #mini-table-view > * > table {
-        width: 60%;
-    }
+    #mini-table-view > * > table { flex: 1 1 auto; width: auto; min-width: 0; }
+    #mini-table-view > * > table td:nth-child(2) { max-width: 34vw; overflow: hidden; text-overflow: ellipsis; }
+    .mini-sel { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; font-size: var(--fs-body); color: var(--text-muted); }
 
     .mini-controls-horizontal {
         display: flex;

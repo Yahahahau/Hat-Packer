@@ -915,9 +915,9 @@
         align-items: center;
         gap: 10px;
         padding: 6px 6px 6px 14px;
-        border-radius: var(--r-window);
-        border: 1px solid var(--border);
-        background: var(--surface);
+        border-radius: var(--r-cel);
+        background: var(--text);          /* ink chip on paper: stands out without a frame */
+        color: var(--bg);
         box-shadow: var(--shadow-2);
         font-size: var(--fs-body);
     }
@@ -927,13 +927,8 @@
     }
 
     #status-line.status-error {
-        background: linear-gradient(var(--danger-soft), var(--danger-soft)), var(--surface);
-        border-color: var(--danger);
-        color: var(--danger);
-    }
-
-    #status-line.status-info {
-        border-color: var(--border-strong);
+        background: var(--danger);
+        color: var(--bg);
     }
 
     .status-close {
@@ -948,8 +943,8 @@
     }
 
     dialog#progress-dialog {
-        border: 1px solid var(--border-strong);
-        border-radius: 14px;
+        border: 0;
+        border-radius: var(--r-dialog);
         background-color: var(--surface);
         color: var(--text);
         box-shadow: var(--shadow);

@@ -217,15 +217,13 @@
         display: flex;
         flex-direction: column;
         overflow: hidden;
-        border: 1px solid var(--border-strong);
-        border-radius: var(--r-card);
+        border-radius: var(--r-window);
         background: var(--surface);
         box-shadow: var(--shadow-2);
-        transition: border-color var(--dur-hover) var(--ease-std);
         animation: fw-in 420ms var(--ease-spring) backwards;
     }
-    .active .card { border-color: var(--accent); }
-    .fw:focus-visible .card { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .active .card { box-shadow: 0 0 0 2px var(--accent-line), var(--shadow-2); }
+    .fw:focus-visible .card { outline: 2px solid var(--accent-line); outline-offset: 2px; }
     @keyframes fw-in { from { opacity: 0; transform: scale(0.82) translateY(10px); } to { opacity: 1; transform: none; } }
 
     /* invisible resize zones: 12 px inside + 8 px outside the edge, 30 px at the corners (finger size) */

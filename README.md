@@ -152,6 +152,15 @@ But for developers, you need the [Rust](https://www.rust-lang.org/tools/install)
 ### v1.6.1
 - Checkbox resting states are now plain still images from the atlas (checked = last "turn on" frame, unchecked = "turn off idle", white or black by theme). They stay until the next click; the sprite strip is only used while the transition plays.
 
+## v4.0.0 - New look: "Cel"
+
+- **Nothing but your art has a background.** Header, toolbars and panels sit directly on the page; the boxes, outlines and most checkerboards are gone. Frames are plain tinted cels, framed on what is visible in the animation, so drawings on a large empty canvas are shown big and centred (also in the Preview).
+- **Animations have the colours of their arrows**: left purple, down cyan, up green, right red, idle grey, everything else amber. A line under the frames joins the frames of one animation like a layer in a timeline. The same colours mark the poses in Pose Studio.
+- One blue, taken from the hand-drawn check mark, for the selection and the main action.
+- Shorter texts: the packed size stands on one line (the original canvas size is in the tooltip and in the Selection panel when one frame is selected); counts read "3 of 32 selected".
+- New typeface Bai Jamjuree for English and Thai (SIL OFL, bundled). IBM Plex Mono stays for code.
+- Light and dark have their own palettes. Motion, layouts, sounds, the check mark and all functions are unchanged.
+
 ## v3.4.1 / v3.4.0 - Pose Studio, V-Slice export, autosave
 
 **Pose Studio** (new tab, phone / tablet / PC)
@@ -274,4 +283,4 @@ Phone layout (width < 640 px, or a phone held sideways: height <= 480 px) was re
 
 ## Credits
 - Icons: [Solar Icons](https://www.figma.com/community/file/1166831539721848736) (Solar Linear, CC BY 4.0) - [Icons from SVG Repo](https://www.svgrepo.com). Details in [`ICONS.md`](ICONS.md).
-- Fonts: IBM Plex Sans, IBM Plex Sans Thai, IBM Plex Mono (SIL OFL 1.1).
+- Fonts: Bai Jamjuree, IBM Plex Mono (SIL OFL 1.1).

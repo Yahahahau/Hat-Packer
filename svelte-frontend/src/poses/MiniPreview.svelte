@@ -139,7 +139,7 @@
 </FloatWindow>
 
 <style>
-    .bar { flex: none; display: flex; align-items: center; gap: 5px; padding: 2px 2px 2px 10px; min-height: 36px; border-bottom: var(--line); }
+    .bar { flex: none; display: flex; align-items: center; gap: 5px; padding: 5px 5px 5px 14px; min-height: 36px; }
     .name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-ctl); font-weight: 600; }
     .b { flex: none; width: 34px; height: 34px; min-height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
     .view {
@@ -147,10 +147,10 @@
         background: repeating-conic-gradient(var(--stage-b) 0 25%, var(--stage-a) 0 50%) 0 0 / 16px 16px;
     }
     canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
-    .now { position: absolute; left: 8px; top: 8px; max-width: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 8px; border-radius: var(--r-chip); background: var(--overlay-bg); border: var(--line); font-size: 0.72rem; color: var(--text-muted); }
-    .now.pose { color: var(--accent-contrast); background: var(--accent); border-color: transparent; }
-    .play { position: absolute; right: 6px; bottom: 6px; border: var(--line); background: var(--overlay-bg); border-radius: var(--r-chip); }
-    .foot { flex: none; display: flex; padding: 4px 18px 4px 4px; border-top: var(--line); }
+    .now { position: absolute; left: 8px; top: 8px; max-width: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 8px; border-radius: var(--r-chip); background: var(--overlay-bg); font-size: 0.72rem; color: var(--text-muted); }
+    .now.pose { color: var(--accent-contrast); background: var(--accent); }
+    .play { position: absolute; right: 6px; bottom: 6px; background: var(--overlay-bg); border-radius: var(--r-chip); }
+    .foot { flex: none; display: flex; padding: 4px 18px 4px 4px;  }
     .modes { flex: 1 1 auto; min-width: 0; padding: 2px; }
     .modes > button { flex: 1 1 0; min-width: 0; padding: 0 2px; min-height: 30px; font-size: 0.74rem; position: relative; isolation: isolate; }
     .vs { flex: 1 1 60px; min-width: 0; display: flex; align-items: center; gap: 5px; font-size: 0.74rem; color: var(--text-muted); }

@@ -96,6 +96,19 @@
         else if(mod && !e.shiftKey && !e.altKey && k === 'v' && $wsApi.clipboardCount > 0) { $wsApi.paste(); e.preventDefault(); }
     }
 
+    // visible area of every animation (all its frames together): the cels are framed on it
+    $: views = (() => {
+        const m = new Map<string, { l: number; t: number; r: number; b: number }>();
+        for(const f of $spriteframes)
+        {
+            const l = -f.frameRect.frameX, t = -f.frameRect.frameY, r = l + f.transform.newWidth, b = t + f.transform.newHeight;
+            const v = m.get(f.animationPrefix);
+            if(!v) m.set(f.animationPrefix, { l, t, r, b });
+            else { v.l = Math.min(v.l, l); v.t = Math.min(v.t, t); v.r = Math.max(v.r, r); v.b = Math.max(v.b, b); }
+        }
+        return m;
+    })();
+
     // number every frame inside its animation prefix, in list order (same order the preview and XML use)
     $: animIdx = (() => {
         const seen = new Map<string, number>();
@@ -113,7 +126,7 @@
             <span class="rh-step num">{rangeStartIdx === null ? '1' : '2'}/2</span>
             <span class="rh-text">
                 {#if rangeStartIdx === null}Tap the <strong>first</strong> frame of the range
-                {:else}Now tap the <strong>last</strong> frame{#if hoverIdx !== null && hoverIdx !== rangeStartIdx} <span class="num">&middot; {rangeLo + 1}&ndash;{rangeHi + 1} ({rangeHi - rangeLo + 1})</span>{:else} <span class="num">&middot; from {rangeStartIdx + 1}</span>{/if}{/if}
+                {:else}Now tap the <strong>last</strong> frame{#if hoverIdx !== null && hoverIdx !== rangeStartIdx}{" "}<span class="num">({rangeLo + 1}&ndash;{rangeHi + 1}, {rangeHi - rangeLo + 1} frames)</span>{:else}{" "}<span class="num">(from {rangeStartIdx + 1})</span>{/if}{/if}
             </span>
             <div class="seg rh-mode" role="group" aria-label="Range does" use:segPill={rangeAction}>
                 <button type="button" aria-pressed={rangeAction === 'select'} on:click={() => { rangeAction = 'select'; }}>Select</button>
@@ -125,7 +138,9 @@
 
     <div id="sprite-frames" bind:this={gridEl} class:range-mode={rangeSelectionMode} class:compact={density === 'compact'}>
         {#each $spriteframes as dat, idx (dat.sprId)}
-            <SpriteFrame {rangeSelectionMode} animIndex={animIdx.get(dat.sprId) || 0}
+            <SpriteFrame {rangeSelectionMode} animIndex={animIdx.get(dat.sprId) || 0} view={views.get(dat.animationPrefix) ?? null}
+                runStart={idx === 0 || $spriteframes[idx - 1].animationPrefix !== dat.animationPrefix}
+                runEnd={idx === $spriteframes.length - 1 || $spriteframes[idx + 1].animationPrefix !== dat.animationPrefix}
                 rangeState={rangeStateOf(idx, rangeLo, rangeHi, rangeStartIdx)} {rangeAction}
                 onPick={(e) => pick(idx, e)} onHover={(inside) => { if(rangeSelectionMode) hoverIdx = inside ? idx : (hoverIdx === idx ? null : hoverIdx); }}
                 bind:frameInfo={dat} />
@@ -133,7 +148,7 @@
         {#if $spriteframes.length === 0}
             <!-- clean empty workspace: one short instruction and the import actions, no artwork -->
             <div id="empty-state">
-                <span class="es-icon" aria-hidden="true"><Icon name="image-plus" size={22} /></span>
+                <span class="es-icon" aria-hidden="true"><Icon name="image-plus" size={28} /></span>
                 <h2 class="ws-title">No frames yet</h2>
                 <p>Import PNG frames, a ZIP of frames, or a spritesheet with its XML to start.</p>
                 <div class="empty-actions">
@@ -167,14 +182,19 @@
         grid-template-columns: repeat(auto-fill, minmax(var(--frame-min), 1fr));
         grid-auto-rows: max-content;
         align-content: start;
-        gap: var(--sp-2);
-        padding: var(--sp-2);
+        --grid-gap: 14px;
+        gap: 20px var(--grid-gap);
+        /* room for the selection ring; the soft edges tell that the list goes on */
+        padding: 10px 6px 18px 4px;
+        -webkit-mask-image: linear-gradient(transparent, #000 10px, #000 calc(100% - 18px), transparent);
+        mask-image: linear-gradient(transparent, #000 10px, #000 calc(100% - 18px), transparent);
+        scrollbar-width: thin;
+        scrollbar-color: var(--surface-3) transparent;
     }
-    #sprite-frames.compact { gap: 6px; padding: 6px; }
+    #sprite-frames:has(> #empty-state) { align-content: center; }
+    #sprite-frames.compact { --grid-gap: 10px; gap: 14px var(--grid-gap); padding: 8px 4px 16px; }
 
     #sprite-frames.range-mode {
-        border-radius: var(--r-inner);
-        box-shadow: inset 0 0 0 2px var(--accent);
     }
 
     #range-hint {
@@ -186,17 +206,16 @@
         padding: 4px 4px 4px 12px;
         border-radius: var(--r-inner);
         background: var(--accent-soft);
-        border: 1px solid var(--border-strong);
         font-size: var(--fs-body);
         flex-wrap: wrap;
     }
-    #range-hint.desel { border-color: var(--btn-danger-edge); background: var(--danger-soft); }
-    .rh-step { flex: none; padding: 1px 7px; border-radius: var(--r-pill); background: var(--surface); border: var(--line); font-size: 0.72rem; color: var(--text-muted); }
+    #range-hint.desel { background: var(--danger-soft); }
+    .rh-step { flex: none; padding: 1px 8px; border-radius: var(--r-pill); background: var(--bg); font-size: 0.72rem; color: var(--text-muted); }
     .rh-text { flex: 1 1 200px; min-width: 0; }
     .rh-text .num { color: var(--text-muted); }
     .rh-mode > button { padding: 0 10px; font-size: 0.8rem; }
     /* the frames get a little room so the dashed range ring and the Start tag are not clipped */
-    #sprite-frames.range-mode { padding-top: 14px; }
+    #sprite-frames.range-mode { padding-top: 18px; }
 
     #empty-state {
         grid-column: 1 / -1;
@@ -212,11 +231,11 @@
     }
     .es-icon {
         display: inline-flex; align-items: center; justify-content: center;
-        width: 44px; height: 44px; margin-bottom: var(--sp-2);
-        border: var(--line); border-radius: var(--r-window);
-        background: var(--surface-2); color: var(--text-muted);
+        width: 72px; height: 72px; margin-bottom: var(--sp-3);
+        border-radius: var(--r-window);
+        background: var(--cel); color: var(--text-muted);
     }
-    #empty-state .ws-title { font-size: 1.1rem; }
-    #empty-state p { margin: 2px 0 var(--sp-3); max-width: 28rem; font-size: var(--fs-body); line-height: 1.5; }
+    #empty-state .ws-title { font-size: 1.25rem; }
+    #empty-state p { margin: 2px 0 var(--sp-3); max-width: 28rem; font-size: 0.95rem; line-height: 1.5; text-wrap: balance; }
     .empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2); }
 </style>

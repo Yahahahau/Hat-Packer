@@ -74,6 +74,7 @@
     .app-tab.selected:enabled:hover {
         background-color: transparent;
         border-color: transparent;
-        color: var(--accent-contrast);
+        color: var(--text);
+        font-weight: 600;
     }
 </style>

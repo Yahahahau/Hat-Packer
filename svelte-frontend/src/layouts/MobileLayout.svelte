@@ -33,7 +33,7 @@
     <div id="phone-bar" role="toolbar" aria-label="Status and history">
         <div class="counts" aria-live="polite">
             {#if api.busy}<span class="busy-dot" aria-hidden="true"></span>Working... {:else}
-            <strong class="num">{api.frameCount}</strong> frame{api.frameCount === 1 ? '' : 's'} <span class="dot">&middot;</span> <strong class="num">{api.selectedCount}</strong> selected{/if}
+            {#if api.selectedCount}<strong class="num">{api.selectedCount}</strong> of <span class="num">{api.frameCount}</span> selected{:else}<strong class="num">{api.frameCount}</strong> frame{api.frameCount === 1 ? '' : 's'}{/if}{/if}
         </div>
         <button type="button" class="btn-flat tool-btn" disabled={!$historyState.canUndo} aria-label="Undo{$historyState.undoLabel ? ': ' + $historyState.undoLabel : ''}" on:click={api.undo}><Icon name="undo" size={20} /></button>
         <button type="button" class="btn-flat tool-btn" disabled={!$historyState.canRedo} aria-label="Redo{$historyState.redoLabel ? ': ' + $historyState.redoLabel : ''}" on:click={api.redo}><Icon name="redo" size={20} /></button>
@@ -101,10 +101,9 @@
     }
     .frames { min-height: 120px; min-width: 0; overflow: hidden; border-radius: var(--r-window); }
 
-    #phone-bar { display: flex; align-items: center; gap: 2px; padding: 0 0 0 4px; min-height: 40px; }
+    #phone-bar { display: flex; align-items: center; gap: 2px; min-height: 40px; }
     #phone-bar .counts { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85rem; color: var(--text-muted); }
     #phone-bar strong { color: var(--text); }
-    .dot { margin: 0 4px; }
     .tool-btn { width: 44px; min-height: 40px; height: 40px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
     .tool-btn:disabled { opacity: 0.35; }
     .busy-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--accent); animation: busy-pulse 0.9s ease-in-out infinite alternate; }
@@ -113,25 +112,23 @@
     #phone-nav {
         display: grid;
         grid-template-columns: repeat(5, minmax(0, 1fr));
-        gap: 6px;
-        padding: 6px;
-        background-color: var(--surface);
-        border: var(--line);
-        border-radius: var(--r-window);
+        gap: 4px;
+        padding-top: 6px;
+        border-top: 1px solid var(--hair);
     }
     #phone-nav button {
         display: flex; flex-direction: column; align-items: center; justify-content: center;
         gap: 2px; min-height: 52px; padding: 4px 2px; font-size: 0.72rem; line-height: 1.1;
-        border-color: transparent;
-        border-radius: var(--r-inner);
+        background: transparent;
+        border-radius: var(--r-card);
         position: relative;
         isolation: isolate;
     }
     /* the nav pill is a soft highlight here (not the dark primary fill); Export keeps its own fill */
-    #phone-nav:global(.has-pill)::before { background: var(--accent-soft); background-image: none; box-shadow: none; border-radius: var(--r-inner); }
+    #phone-nav:global(.has-pill)::before { background: var(--accent-soft); background-image: none; box-shadow: none; border-radius: var(--r-card); }
     #phone-nav:global(.has-pill) > .nav-export { background: var(--accent); background-image: var(--btn-grad-primary); }
     #phone-nav button.on :global(svg) { animation: hp-hop 0.55s var(--ease-spring); }
-    #phone-nav button.on { color: var(--text); }
+    #phone-nav button.on { color: var(--accent-text); }
     #phone-nav .nav-export { background: var(--accent); background-image: var(--btn-grad-primary); color: var(--accent-contrast); }
 
     /* landscape phone: tool rail on the right instead of a bottom bar (keeps the frames tall) */
@@ -143,11 +140,11 @@
     }
     :global(html[data-orient="landscape"]) #phone-bar { grid-column: 1; grid-row: 1; }
     :global(html[data-orient="landscape"]) .frames { grid-column: 1; grid-row: 2; min-height: 0; }
-    :global(html[data-orient="landscape"]) #phone-nav { grid-column: 2; grid-row: 1 / -1; grid-template-columns: 1fr; grid-auto-rows: minmax(0, 1fr); padding: 4px; gap: 4px; }
+    :global(html[data-orient="landscape"]) #phone-nav { grid-column: 2; grid-row: 1 / -1; grid-template-columns: 1fr; grid-auto-rows: minmax(0, 1fr); padding: 0 0 0 6px; gap: 4px; border-top: 0; border-left: 1px solid var(--hair); }
     :global(html[data-orient="landscape"]) #phone-nav button { min-height: 0; font-size: 0.66rem; }
 
     .sheet-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 4px; }
-    .sheet-list button { display: flex; align-items: center; justify-content: flex-start; gap: 12px; min-height: 52px; font-size: 1rem; text-align: left; }
+    .sheet-list button { display: flex; align-items: center; justify-content: flex-start; gap: 12px; min-height: 54px; padding: 0 16px; font-size: 1rem; text-align: left; border-radius: var(--r-cel); }
     .sheet-hint { margin: 8px 0 0; font-size: 0.85rem; color: var(--text-muted); }
     .field { display: flex; flex-direction: column; gap: 6px; }
     .field span { font-size: 0.8rem; color: var(--text-muted); }

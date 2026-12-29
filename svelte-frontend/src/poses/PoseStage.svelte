@@ -270,6 +270,6 @@
         user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
         background: repeating-conic-gradient(var(--stage-b) 0 25%, var(--stage-a) 0 50%) 0 0 / 24px 24px;
     }
-    .stage:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+    .stage:focus-visible { box-shadow: inset 0 0 0 2px var(--accent-line); }
     canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
 </style>

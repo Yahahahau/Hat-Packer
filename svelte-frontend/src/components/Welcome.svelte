@@ -17,10 +17,9 @@
     <div id="welcome-inner">
         <header class="w-head">
             <img class="w-logo" src={LOGO_URL} alt="" width="160" height="94" draggable="false" />
-            <h1>{APP_NAME}</h1>
         </header>
         <div class="w-text">
-            <h2>Welcome to {APP_NAME}!</h2>
+            <h1>{APP_NAME}</h1>
             <p>Choose the device you are using now. You can change this later in Settings.</p>
         </div>
         <div class="w-cards" role="group" aria-label="Device">
@@ -72,19 +71,14 @@
     }
 
     h1 {
-        margin: 0;
-        font-family: var(--font-serif);
+        margin: 0 0 6px;
+        font-weight: 600;
         font-size: clamp(1.8rem, 6vw, 2.6rem);
-        letter-spacing: 0.02em;
+        letter-spacing: -0.02em;
     }
 
     .w-text {
         animation: w-rise 0.3s cubic-bezier(0.2, 0.8, 0.3, 1) 150ms backwards;
-    }
-
-    h2 {
-        margin: 0 0 4px;
-        font-size: clamp(1.15rem, 3.6vw, 1.5rem);
     }
 
     .w-text p {
@@ -106,9 +100,8 @@
         gap: 8px;
         min-height: 0;
         padding: 20px 14px 16px;
-        border-radius: 24px;
-        background-color: var(--surface);
-        border-color: var(--border);
+        border-radius: var(--r-dialog);
+        background: var(--cel);
         text-align: center;
         /* 'backwards' only: after the intro the normal hover / press transforms take over */
         animation: card-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
@@ -126,15 +119,16 @@
     }
 
     .dc-icon { color: var(--accent-text); display: inline-flex; }
-    .dc-title { font-size: 1.3rem; }
+    .dc-title { font-size: 1.15rem; font-weight: 600; }
     .dc-text { font-family: var(--font-read); font-size: 0.88rem; color: var(--text-muted); letter-spacing: 0; }
     .dc-pick {
-        margin-top: 6px;
-        padding: 6px 14px;
-        border-radius: 10px;
-        background: var(--accent);
-        color: var(--accent-contrast);
-        font-size: 0.95rem;
+        margin-top: 8px;
+        padding: 7px 16px;
+        border-radius: var(--r-ctl);
+        background: var(--bg);
+        color: var(--accent-text);
+        font-weight: 600;
+        font-size: 0.9rem;
     }
 
     .w-auto {

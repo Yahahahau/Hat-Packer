@@ -23,9 +23,8 @@
         gap: 4px;
         padding: var(--sp-4);
         text-align: center;
-        border: 1px dashed var(--border);
-        border-radius: var(--r-inner);
-        background: var(--surface-2);
+        border-radius: var(--r-window);
+        background: var(--cel);
     }
     .pv-icon { color: var(--text-muted); margin-bottom: 4px; }
     .pv-title { margin: 0; font-weight: 600; color: var(--text); font-size: var(--fs-body); }

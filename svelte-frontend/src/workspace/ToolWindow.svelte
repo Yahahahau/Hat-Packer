@@ -39,9 +39,7 @@
         display: flex;
         flex-direction: column;
         min-height: 0;
-        background: var(--surface);
-        border: var(--line);
-        border-radius: var(--r-window);
+        background: var(--bg);
         overflow: hidden;
         flex: none;
     }
@@ -51,11 +49,9 @@
         display: flex;
         align-items: center;
         gap: var(--sp-1);
-        padding: 6px var(--sp-1) 6px var(--sp-4);
-        border-bottom: var(--line);
+        padding: 0;
         flex: none;
     }
-    .collapsed header { border-bottom-color: transparent; }
     .tw-heading { flex: 1 1 auto; min-width: 0; }
     .tw-heading .ws-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .tw-btn { width: 34px; min-height: 34px; color: var(--text-muted); }
@@ -78,7 +74,7 @@
     .tw-body {
         min-height: 0;
         overflow: auto;
-        padding: var(--sp-3) var(--sp-4) var(--sp-4);
+        padding: var(--sp-2) 2px 2px;
         display: flex;
         flex-direction: column;
     }

@@ -6,6 +6,7 @@
     import Icon from './Icon.svelte';
     import { tick } from 'svelte';
     import { playCheck } from '../animcheck';
+    import { noteOf } from '../notes';
     let frameCanvas: HTMLCanvasElement;
     let frameDiv: HTMLDivElement;
     export let frameInfo: SpriteFrameData;
@@ -18,8 +19,14 @@
     export let rangeAction: 'select' | 'deselect' = 'select';
     // position of this frame inside its animation (1-based), as the preview and the XML count it
     export let animIndex = 0;
+    // the picture is framed on what is visible in its whole animation (not on empty canvas), so cels are
+    // large and all frames of one animation share one scale
+    export let view: { l: number; t: number; r: number; b: number } | null = null;
+    // the coloured line under the frames: starts at the first frame of a run and connects to the next one
+    export let runStart = true;
+    export let runEnd = true;
 
-    let spriteframesize = 120;
+    const spriteframesize = 260;   // canvas pixels; the cel scales it to its size
     let showImage = false;
 
     // the card toggles the checkbox from code (no 'change' event), so play its animation here
@@ -84,10 +91,21 @@
         }
     }
 
+    // the animation got larger / smaller frames: draw again with the new framing
+    $: viewKey = view ? [ view.l, view.t, view.r, view.b ].join() : '';
+    let drawnKey = '';
+    $: if(showImage && viewKey !== drawnKey) loadImage();
+
     async function loadImage() {
+        drawnKey = viewKey;
         if(!(await animController.initFrames([ frameInfo ]))) return;
         animController.clearCanvas();
-        animController.animationScale = spriteframesize/Math.max(frameInfo.frameRect.frameWidth, frameInfo.frameRect.frameHeight);
+        const v = view ?? { l: 0, t: 0, r: frameInfo.frameRect.frameWidth, b: frameInfo.frameRect.frameHeight };
+        const w = Math.max(1, v.r - v.l), h = Math.max(1, v.b - v.t);
+        const k = Math.min(4, spriteframesize * 0.84 / Math.max(w, h));
+        animController.animationScale = k;
+        animController.originX = (spriteframesize - w * k) / 2 - v.l * k;
+        animController.originY = (spriteframesize - h * k) / 2 - v.t * k;
         animController.drawImage(animController.curImgs[0], frameInfo, false);
         showImage = true;
     }
@@ -153,19 +171,23 @@
     tabindex="0"
     aria-pressed={frameInfo.selected}
     title={frameInfo.animationPrefix}
+    data-note={noteOf(frameInfo.animationPrefix)}
+    class:run-start={runStart}
+    class:run-end={runEnd}
 >
-    <input bind:this={checkEl} class="frame-check" type="checkbox" name="selected-chkbox" id="selected-chkbox" checked={frameInfo.selected} tabindex="-1" />
-    <button type="button" class="frame-delete" title="Delete frame" aria-label="Delete frame" on:click|stopPropagation={()=>{ onDelete(frameInfo) }}>
-        <Icon name="trash" size={15} />
-    </button>
-    <div class="frame-preview" style="width: 100%; max-width: {spriteframesize}px; aspect-ratio: 1 / 1;">
+    <div class="frame-preview">
         <canvas style="display: {(showImage) ? 'block' : 'none'};" width="{spriteframesize}px" height="{spriteframesize}px" bind:this={frameCanvas}>
             Rendering Error!
             Please use a browser that supports canvas rendering! (like Chrome or Firefox)
         </canvas>
+        <input bind:this={checkEl} class="frame-check" type="checkbox" name="selected-chkbox" id="selected-chkbox" checked={frameInfo.selected} tabindex="-1" />
+        <button type="button" class="frame-delete" title="Delete frame" aria-label="Delete frame" on:click|stopPropagation={()=>{ onDelete(frameInfo) }}>
+            <Icon name="trash" size={17} />
+        </button>
     </div>
-    <p class="frame-name" title="Animation prefix {frameInfo.animationPrefix}, frame {animIndex}">{frameInfo.animationPrefix}{#if animIndex}<span class="anim-idx">#{animIndex}</span>{/if}</p>
-    <p class="frame-size" title="Packed size{wasTrimmed ? ' (after trim) / original size' : ''}">{#if wasTrimmed}Trimmed: {shownW} &times; {shownH} px<span class="frame-orig">Original: {frameInfo.frameRect.frameWidth} &times; {frameInfo.frameRect.frameHeight} px</span>{:else}{shownW} &times; {shownH} px{/if}</p>
+    <span class="run" aria-hidden="true"></span>
+    <p class="frame-name" title="Animation prefix {frameInfo.animationPrefix}, frame {animIndex}"><span class="nm">{frameInfo.animationPrefix}</span>{#if animIndex}<span class="anim-idx num">{animIndex}</span>{/if}</p>
+    <p class="frame-size num" title={wasTrimmed ? `Packed size after trimming. Original canvas: ${frameInfo.frameRect.frameWidth} x ${frameInfo.frameRect.frameHeight}` : 'Packed size'}>{shownW} &times; {shownH}</p>
 </div>
 
 <style>
@@ -173,45 +195,73 @@
         position: relative;
         display: flex;
         flex-direction: column;
-        align-items: center;
-        gap: 6px;
         min-width: 0;
-        padding: 36px 6px 6px;
-        border: 1px solid var(--outline);
-        border-radius: var(--r-window);
-        background-color: var(--surface);
-        transition: transform var(--dur-hover) var(--ease-spring), box-shadow var(--dur-hover) var(--ease-std), background-color var(--dur-hover) var(--ease-std);
+        border-radius: var(--r-cel);
         cursor: pointer;
         user-select: none;
         -webkit-user-select: none;
         -webkit-touch-callout: none;
+        transition: transform var(--dur-hover) var(--ease-spring);
     }
+    .frame-container:active { transform: scale(0.975); }
+    .frame-container:focus-visible { outline: none; }
+    .frame-container:focus-visible .frame-preview { outline: 2px solid var(--accent-line); outline-offset: 3px; }
 
+    /* the cel: the only surface in the grid */
+    .frame-preview {
+        position: relative;
+        flex: none;
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        border-radius: var(--r-cel);
+        background-color: var(--cel);
+        overflow: hidden;
+        transition: box-shadow var(--dur-hover) var(--ease-std), background-color var(--dur-hover) var(--ease-std);
+    }
+    .frame-preview canvas { width: 100%; height: 100%; }
     @media (hover: hover) {
-        .frame-container:hover { transform: translateY(-3px) rotate(-0.6deg); border-color: var(--border-strong); }
+        .frame-container:not(.picking):hover .frame-preview { box-shadow: 0 0 0 2px var(--border-strong); }
     }
-    .frame-container:active { transform: translateY(2px) scale(0.985); }
+    .frame-selected .frame-preview,
+    .frame-container.frame-selected:hover .frame-preview {
+        box-shadow: 0 0 0 3px var(--accent-line);
+        background-image: linear-gradient(var(--accent-soft), var(--accent-soft));
+    }
 
-    .frame-container:focus-visible {
-        outline: 2px solid var(--accent);
-        outline-offset: 2px;
+    /* the animation line: one colour per direction; frames that belong together are joined across the gap */
+    .run {
+        height: 4px;
+        margin: 9px 0 6px;
+        background: var(--note);
+        width: calc(100% + var(--grid-gap, 12px) + 1px);   /* 1px over: no hairline where two frames meet */
     }
+    .run-start .run { border-radius: 4px 0 0 4px; }
+    .run-end .run { width: 100%; border-radius: 0 4px 4px 0; }
+    .run-start.run-end .run { border-radius: 4px; }
 
-    .frame-selected {
-        background-color: var(--surface-3);
-        border-color: var(--accent);
-        box-shadow: inset 0 0 0 1px var(--accent);
+    .frame-name {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        margin: 0;
+        font-size: 0.88rem;
+        line-height: 1.25;
+        color: var(--text-muted);
     }
+    .run-start .frame-name { color: var(--text); font-weight: 600; }
+    .nm { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .anim-idx { flex: none; font-weight: 400; color: var(--text-muted); }
+    .frame-size { margin: 1px 0 0; font-size: 0.76rem; line-height: 1.3; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     /* range preview: the anchor gets a "Start" tag, the frames the range would change get a dashed ring.
-       Red-tinted when the range deselects. */
+       Red when the range deselects. */
     .frame-container.picking { cursor: crosshair; }
-    .frame-container.range-in,
-    .frame-container.range-start {
-        outline: 2px dashed var(--range-c, var(--accent));
+    .frame-container.range-in .frame-preview,
+    .frame-container.range-start .frame-preview {
+        outline: 2px dashed var(--range-c, var(--accent-line));
         outline-offset: 2px;
     }
-    .frame-container.range-in { background-color: var(--accent-soft); }
+    .frame-container.range-in .frame-preview { background-image: linear-gradient(var(--accent-soft), var(--accent-soft)); }
     .frame-container.range-desel { --range-c: var(--danger); }
     .frame-container.range-start::after {
         content: 'Start';
@@ -219,109 +269,54 @@
         left: 50%;
         top: -10px;
         transform: translateX(-50%);
-        padding: 1px 8px;
+        padding: 2px 9px;
         border-radius: var(--r-pill);
-        background: var(--range-c, var(--accent));
+        background: var(--accent);
         color: var(--accent-contrast);
-        font: 600 0.66rem/1.5 var(--font-ui);
-        letter-spacing: 0.04em;
+        font: 600 0.72rem/1.4 var(--font-ui);
         pointer-events: none;
         z-index: 2;
     }
-    .frame-container.range-desel.range-start::after { color: #fff; }
+    .frame-container.range-desel.range-start::after { background: var(--danger); color: var(--bg); }
 
-    .frame-preview {
-        flex: none;
-        border-radius: var(--radius-sm);
-        background-color: var(--checker-a);
-        background-image:
-            linear-gradient(45deg, var(--checker-b) 25%, transparent 25%, transparent 75%, var(--checker-b) 75%),
-            linear-gradient(45deg, var(--checker-b) 25%, transparent 25%, transparent 75%, var(--checker-b) 75%);
-        background-size: 16px 16px;
-        background-position: 0 0, 8px 8px;
-        overflow: hidden;
-    }
-
-    .frame-preview canvas {
-        width: 100%;
-        height: 100%;
-    }
-
-    /* the whole card is the click target; the checkbox is just the state indicator */
+    /* the whole cel is the click target; the checkbox only shows the state, so it steps back until it is on */
     .frame-check {
         position: absolute;
         top: 9px;
-        left: 10px;
+        left: 9px;
         z-index: 1;
-        --ck: 22px;
+        --ck: 21px;
         margin: 0;
         pointer-events: none;
+        opacity: 0.38;
+        transition: opacity var(--dur-hover) var(--ease-std);
     }
+    .frame-container:hover .frame-check { opacity: 0.8; }
+    .frame-check:checked, .frame-container:hover .frame-check:checked { opacity: 1; }
 
-    /* delete: a small, calm icon button. Neutral at rest (it no longer shouts in red on every card),
-       red only when you point at it or press it. Soft vertical gradient like the other buttons. */
+    /* delete: just the icon. Mouse: appears with the pointer. Touch: always there, quiet. */
     .frame-delete.frame-delete {
         position: absolute;
-        top: 7px;
-        right: 7px;
+        top: 3px;
+        right: 3px;
         z-index: 1;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 28px;
-        height: 28px;
-        min-height: 28px;
+        width: 34px;
+        height: 34px;
+        min-height: 34px;
         padding: 0;
-        border-radius: 7px;
-        border: 1px solid var(--outline);
-        background-color: var(--surface);
-        background-image: var(--btn-grad);
+        border-radius: 10px;
+        background: transparent;
         color: var(--text-muted);
-        box-shadow: var(--shadow-1);
-        opacity: 0.85;
-        transition:
-            transform var(--dur-press) var(--ease-std),
-            background-color var(--dur-hover) var(--ease-std),
-            color var(--dur-hover) var(--ease-std),
-            border-color var(--dur-hover) var(--ease-std),
-            opacity var(--dur-hover) var(--ease-std);
+        opacity: 0;
+        transition: opacity var(--dur-hover) var(--ease-std), color var(--dur-hover) var(--ease-std), background-color var(--dur-hover) var(--ease-std), transform var(--dur-press) var(--ease-std);
     }
-    .frame-container:hover .frame-delete { opacity: 1; }
+    .frame-container:hover .frame-delete, .frame-delete.frame-delete:focus-visible { opacity: 1; }
     .frame-delete.frame-delete:enabled:hover,
-    .frame-delete.frame-delete:focus-visible,
-    .frame-delete.frame-delete:enabled:active {
-        opacity: 1;
-        color: var(--danger);
-        border-color: var(--btn-danger-edge);
-        background-color: var(--btn-danger-face);
-        background-image: var(--btn-grad-danger);
-    }
-    /* touch: a bigger target, same look */
-    :global(html[data-device="phone"]) .frame-delete.frame-delete,
-    :global(html[data-device="tablet"]) .frame-delete.frame-delete,
-    :global(html[data-layout="phone"]) .frame-delete.frame-delete { width: 32px; height: 32px; min-height: 32px; opacity: 1; }
-
-    .frame-size {
-        width: 100%;
-        margin: -4px 0 0;
-        font-size: 0.72rem;
-        color: var(--text-muted);
-        text-align: center;
-        line-height: 1.25;
-    }
-
-    .frame-orig {
-        display: block;
-    }
-
-    .anim-idx { margin-left: 6px; font-family: var(--font-mono); font-size: 0.85em; color: var(--text-muted); }
-    .frame-name {
-        width: 100%;
-        margin: 0;
-        font-size: 0.85rem;
-        text-align: center;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+    .frame-delete.frame-delete:enabled:active { color: var(--danger); background: var(--danger-soft); }
+    @media (pointer: coarse) {
+        .frame-delete.frame-delete { opacity: 0.6; width: 38px; height: 38px; }
     }
 </style>

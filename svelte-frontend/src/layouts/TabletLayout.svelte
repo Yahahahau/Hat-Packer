@@ -40,7 +40,7 @@
             <button on:click={api.openProject}><Icon name="folder" /> Open project file</button>
             <button on:click={api.newProject}><Icon name="file-new" /> New project</button>
         </DropUpMenu>
-        <div class="count"><span class="num">{api.frameCount}</span> <span class="muted">frames</span> <span class="dot">·</span> <span class="num">{api.selectedCount}</span> <span class="muted">selected</span></div>
+        <div class="count" aria-live="polite">{#if api.selectedCount}<strong class="num">{api.selectedCount}</strong> of <span class="num">{api.frameCount}</span> selected{:else}<strong class="num">{api.frameCount}</strong> frame{api.frameCount === 1 ? '' : 's'}{/if}</div>
         <div class="right">
             <button class="btn-flat icon-only" disabled={!$historyState.canUndo} aria-label="Undo" on:click={api.undo}><Icon name="undo" size={20} /></button>
             <button class="btn-flat icon-only" disabled={!$historyState.canRedo} aria-label="Redo" on:click={api.redo}><Icon name="redo" size={20} /></button>
@@ -98,9 +98,9 @@
         flex: 1 1 auto;
         min-height: 0;
         display: grid;
-        gap: var(--sp-3);
+        gap: var(--sp-4) 28px;
         /* landscape: split, panel on the right */
-        grid-template-columns: minmax(0, 1fr) minmax(320px, 38%);
+        grid-template-columns: minmax(0, 1fr) minmax(320px, 36%);
         grid-template-rows: auto minmax(0, 1fr);
         grid-template-areas: "bar bar" "frames panel";
     }
@@ -118,38 +118,35 @@
         display: flex;
         align-items: center;
         gap: var(--sp-2);
-        padding: var(--sp-2);
-        border-radius: var(--r-window);
         min-width: 0;
     }
-    .count { flex: 1 1 auto; min-width: 0; padding: 0 var(--sp-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-body); }
-    .muted { color: var(--text-muted); }
-    .dot { margin: 0 4px; color: var(--text-muted); }
+    .count { flex: 1 1 auto; min-width: 0; padding: 0 var(--sp-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-body); color: var(--text-muted); }
+    .count strong { color: var(--text); font-weight: 600; }
     .right { display: flex; align-items: center; gap: var(--sp-2); flex: none; }
 
-    .frames { grid-area: frames; min-height: 0; min-width: 0; padding: var(--sp-2); border-radius: var(--r-window); overflow: hidden; }
+    .frames { grid-area: frames; min-height: 0; min-width: 0; overflow: hidden; }
 
     .panel {
         grid-area: panel;
         min-height: 0;
         display: flex;
         flex-direction: column;
-        border-radius: var(--r-window);
         overflow: hidden;
     }
+    /* portrait: one line tells where the frames end and the tools begin */
+    .portrait .panel { border-top: 1px solid var(--hair); padding-top: var(--sp-3); }
     .portrait:not(.panel-closed) .panel { height: min(50vh, 560px); }
     .portrait.large .panel { height: 66vh; }
     .ph-spacer { flex: 1 1 auto; }
     .panel-closed .ph-spacer { display: none; }
-    .panel-head { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2); border-bottom: var(--line); flex: none; }
-    .panel-closed .panel-head { border-bottom: 0; }
+    .panel-head { display: flex; align-items: center; gap: var(--sp-2); flex: none; }
     /* landscape, hidden: the panel shrinks to a slim icon rail */
-    .tablet.panel-closed:not(.portrait) .panel-head { flex-direction: column-reverse; justify-content: flex-end; padding: var(--sp-2) 6px; }
+    .tablet.panel-closed:not(.portrait) .panel-head { flex-direction: column-reverse; justify-content: flex-end; }
     .tablet.panel-closed:not(.portrait) .seg { flex-direction: column; }
     .tablet.panel-closed:not(.portrait) .seg > button { padding: 0; width: var(--tap); justify-content: center; }
     .tablet.panel-closed:not(.portrait) .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .seg > button { padding: 0 14px; position: relative; isolation: isolate; }
     .frames { view-transition-name: tab-frames; }
     .panel { view-transition-name: tab-panel; }
-    .panel-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: var(--sp-2) var(--sp-3) var(--sp-3); display: flex; flex-direction: column; }
+    .panel-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: var(--sp-3) 2px 4px; display: flex; flex-direction: column; }
 </style>

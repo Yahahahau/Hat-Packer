@@ -79,21 +79,20 @@
 
 		<div id="app-tabs" role="tablist" aria-label="Mode" use:tabIndicator={curChoice}>
 			<span id="tab-indicator" aria-hidden="true"></span>
-			<AppTab id="spsh" icon="sheet" bind:curChoice={curChoice} text="Spritesheet Generation" shortText="Spritesheet" />
+			<AppTab id="spsh" icon="sheet" bind:curChoice={curChoice} text="Spritesheet" />
 			<AppTab id="poses" icon="pose" bind:curChoice={curChoice} text="Pose Studio" shortText="Poses" />
-			<AppTab id="icongrid" icon="grid" bind:curChoice={curChoice} text="Icongrid Generation" shortText="Icongrid" />
+			<AppTab id="icongrid" icon="grid" bind:curChoice={curChoice} text="Icongrid" />
 		</div>
 
 		<div id="header-tools">
 			<div id="character-name-control">
-				<label for="char-name">Character Name</label>
-				<input type="text" name="char-name" id="char-name" placeholder="Character Name" autocomplete="off" autocapitalize="off" spellcheck="false" bind:value={characterName} />
+				<label for="char-name">Character</label>
+				<input type="text" name="char-name" id="char-name" placeholder="Name your character" autocomplete="off" autocapitalize="off" spellcheck="false" bind:value={characterName} />
 			</div>
 
 			<label for="dark-mode" id="theme-toggle" title="Toggle dark / light mode">
-				<input type="checkbox" name="dark-mode" id="dark-mode" bind:checked={darkMode} on:change={toggleTheme}>
-				<span class="switch-icon"><Icon name={darkMode ? 'moon' : 'sun'} size={18} /></span>
-				<span class="switch-text">Dark Mode</span>
+				<input type="checkbox" name="dark-mode" id="dark-mode" aria-label="Dark mode" bind:checked={darkMode} on:change={toggleTheme}>
+				<span class="switch-icon"><Icon name={darkMode ? 'moon' : 'sun'} size={20} /></span>
 			</label>
 		</div>
 	</header>
@@ -135,12 +134,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 6px 12px;
-		padding: 8px 12px;
-		background-color: var(--surface);
-		border: 1px solid var(--outline);
-		border-radius: var(--r-window);
-		box-shadow: var(--shadow-1);
+		gap: 10px 20px;
 	}
 
 	#brand {
@@ -166,23 +160,20 @@
 
 	#title {
 		margin: 0;
-		font-size: 1rem;
+		font-size: 1.12rem;
 		font-weight: 600;
-		letter-spacing: -0.005em;
+		letter-spacing: -0.01em;
 	}
 
 	#version {
-		font-size: 0.72rem;
-		font-weight: 600;
+		font-size: 0.74rem;
+		font-weight: 400;
+		letter-spacing: 0;
 		color: var(--text-muted);
-		vertical-align: middle;
-		padding: 1px 6px;
-		border: 1px solid var(--border);
-		border-radius: 999px;
 	}
 
 	#subtitle {
-		font-size: 0.78rem;
+		font-size: 0.8rem;
 		color: var(--text-muted);
 	}
 
@@ -197,25 +188,19 @@
 		position: relative;
 		display: flex;
 		gap: 0;
-		padding: 4px;
-		background-color: var(--surface-2);
-		border: 1px solid var(--border);
-		border-radius: var(--r-ctl);
 		flex: 0 1 auto;
 		max-width: 640px;
 	}
 
 	#tab-indicator {
 		position: absolute;
-		top: 4px;
-		bottom: 4px;
+		top: 0;
+		bottom: 0;
 		left: 0;
 		width: var(--ind-w, 0px);
 		transform: translateX(var(--ind-x, 0px));
-		border-radius: 6px;
-		background-color: var(--accent);
-		background-image: var(--tab-grad);
-		box-shadow: var(--shadow-1);
+		border-radius: var(--r-ctl);
+		background-color: var(--surface-2);
 		pointer-events: none;
 	}
 	/* smooth slide to the other tab (position and width tween together) */
@@ -258,10 +243,12 @@
 	#theme-toggle {
 		display: inline-flex;
 		align-items: center;
-		gap: 8px;
-		padding: 0 12px;
-		white-space: nowrap;
+		justify-content: center;
+		width: var(--tap);
+		padding: 0;
+		background: transparent;
 	}
+	#theme-toggle:hover { background: var(--surface-2); }
 
 	#theme-toggle input {
 		/* the native checkbox stays for accessibility/state, visually replaced by the icon */
@@ -272,17 +259,13 @@
 	}
 
 	#theme-toggle:focus-within {
-		outline: 2px solid var(--accent);
+		outline: 2px solid var(--accent-line);
 		outline-offset: 2px;
 	}
 
 	.switch-icon {
 		display: inline-flex;
 		color: var(--accent-text);
-	}
-
-	.switch-text {
-		font-size: 0.9rem;
 	}
 
 	#tab-container {
@@ -316,12 +299,11 @@
 
 	/* 10-11 inch tablets in landscape: keep everything on one header row */
 	@media screen and (max-width: 1100px) {
-		#character-name-control > label,
-		.switch-text {
+		#character-name-control > label {
 			display: none;
 		}
 		#char-name {
-			width: 170px;
+			width: 210px;
 		}
 	}
 
@@ -339,8 +321,7 @@
 	}
 
 	@media screen and (max-width: 560px) {
-		#character-name-control > label,
-		.switch-text {
+		#character-name-control > label {
 			display: none;
 		}
 		#header-tools {

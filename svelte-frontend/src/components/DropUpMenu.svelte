@@ -90,10 +90,9 @@
         min-width: 210px;
         max-height: min(60dvh, 420px);
         overflow-y: auto;
-        padding: 4px;
+        padding: 6px;
         background-color: var(--surface);
-        border: 1px solid var(--outline);
-        border-radius: var(--r-window);
+        border-radius: var(--r-card);
         box-shadow: var(--shadow);
     }
 
@@ -106,8 +105,9 @@
     .drop-up-menu :global(button) {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 12px;
         width: 100%;
+        min-height: max(40px, var(--tap));
         justify-content: flex-start;
         text-align: left;
         white-space: nowrap;

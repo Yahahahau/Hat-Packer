@@ -27,7 +27,7 @@
     function setDock(w: number | null) { pcDockWidth.set(w === null ? null : Math.round(Math.min(dockMax(), Math.max(DOCK_MIN, w)))); }
     let dragging = false;
     function splitDown(e: PointerEvent) { dragging = true; (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); e.preventDefault(); }
-    function splitMove(e: PointerEvent) { if(!dragging) return; const r = root.getBoundingClientRect(); setDock(r.right - e.clientX - 6); }
+    function splitMove(e: PointerEvent) { if(!dragging) return; const r = root.getBoundingClientRect(); setDock(r.right - e.clientX - 18); }
     function splitUp() { dragging = false; }
     function splitKey(e: KeyboardEvent)
     {
@@ -46,11 +46,6 @@
 <div class="pc" class:no-dock={!dockOpen} class:dragging bind:this={root} style={dockStyle}>
     <div class="toolbar ws-card" role="toolbar" aria-label="Workspace">
         <div class="tb-group">
-            <div class="tb-title">
-                <span class="eyebrow">Assets</span>
-                <span class="ws-title"><span class="num">{api.frameCount}</span> frame{api.frameCount === 1 ? '' : 's'}</span>
-            </div>
-            <span class="vsep"></span>
             <button class="with-icon" disabled={api.importing} on:click={api.addPNGs}><Icon name="image-plus" size={18} /> Add PNGs</button>
             <button class="with-icon" disabled={api.importing} on:click={api.addZip}><Icon name="archive" size={18} /> ZIP</button>
             <button class="with-icon" on:click={api.addSpritesheet}><Icon name="sheet" size={18} /> Spritesheet</button>
@@ -59,6 +54,7 @@
                 <button disabled={api.frameCount < 1} on:click={api.saveProject}><Icon name="save" /> Save project file</button>
                 <button on:click={api.newProject}><Icon name="file-new" /> New project</button>
             </DropUpMenu></div>
+            {#if api.frameCount}<span class="count" aria-live="polite">{#if api.selectedCount}<strong class="num">{api.selectedCount}</strong> of <span class="num">{api.frameCount}</span> selected{:else}<strong class="num">{api.frameCount}</strong> frame{api.frameCount === 1 ? '' : 's'}{/if}</span>{/if}
         </div>
 
         <div class="tb-group">
@@ -102,7 +98,8 @@
                     {/if}
                 </ToolWindow>
             {/if}
-            {#if $pcWindows.inspector}
+            <!-- nothing to edit yet: an empty project does not show a panel of greyed-out buttons -->
+            {#if $pcWindows.inspector && (api.frameCount > 0 || api.clipboardCount > 0)}
                 <ToolWindow id="win-inspector" eyebrow="Inspector" title="Selection" bind:collapsed={$pcWindows.inspectorCollapsed} on:close={() => toggle('inspector')}>
                     <SelectionPanel />
                 </ToolWindow>
@@ -118,12 +115,12 @@
         flex: 1 1 auto;
         min-height: 0;
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 12px var(--dock-w, 400px);
+        grid-template-columns: minmax(0, 1fr) 36px var(--dock-w, 380px);
         grid-template-rows: auto minmax(0, 1fr);
-        gap: var(--sp-3) 0;
+        gap: var(--sp-4) 0;
     }
     .pc.no-dock { grid-template-columns: minmax(0, 1fr); }
-    @media (min-width: 1500px) { .pc { --dock-w: 460px; } }
+    @media (min-width: 1500px) { .pc { --dock-w: 440px; } }
     .pc.dragging { cursor: col-resize; user-select: none; -webkit-user-select: none; }
 
     .splitter {
@@ -143,12 +140,10 @@
         align-items: center;
         justify-content: space-between;
         gap: var(--sp-2) var(--sp-4);
-        padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);
-        border-radius: var(--r-window);
     }
     .tb-group { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; min-width: 0; }
-    .tb-title { display: flex; flex-direction: column; margin-right: var(--sp-1); }
-    .tb-title .ws-title { font-size: var(--fs-title); white-space: nowrap; }
+    .count { margin-left: var(--sp-2); color: var(--text-muted); font-size: var(--fs-body); white-space: nowrap; }
+    .count strong { color: var(--text); font-weight: 600; }
     .seg > button { padding: 0 12px; }
 
     /* shape-tween names: these boxes morph when windows open / close or the dock is resized */
@@ -158,8 +153,6 @@
     .stage-area {
         min-height: 0;
         min-width: 0;
-        padding: var(--sp-2);
-        border-radius: var(--r-window);
         overflow: hidden;
     }
 
@@ -167,10 +160,9 @@
         min-height: 0;
         display: flex;
         flex-direction: column;
-        gap: var(--sp-3);
+        gap: var(--sp-5);
         overflow-y: auto;
     }
-    .dock :global(#win-preview .tw-body) { padding: var(--sp-3); }
     /* the Preview takes the height; the inspector keeps to its content and scrolls past ~38% of the dock */
     .dock :global(#win-preview:not(.collapsed)) { min-height: 420px; }
     .dock :global(#win-inspector:not(.collapsed)) { flex: 0 1 auto; max-height: 34%; min-height: 150px; }

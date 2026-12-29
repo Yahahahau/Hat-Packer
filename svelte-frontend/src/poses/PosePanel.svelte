@@ -82,7 +82,7 @@
     .lbl { font-size: var(--fs-ctl); font-weight: 600; }
     .field select, .field input[type="text"], .field input[type="number"] { width: 100%; min-width: 0; }
     .sub { margin: 0; font-size: 0.8rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; }
-    .mono { font-family: var(--font-mono); }
+    .mono { color: var(--text); }
     .pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
     .pair label { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: var(--fs-ctl); }
     .pair label:not(.check) > span { color: var(--text-muted); flex: none; }

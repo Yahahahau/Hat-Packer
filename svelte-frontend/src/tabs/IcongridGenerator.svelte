@@ -150,7 +150,7 @@
             <button id="clear-icongrid" on:click={()=>{ curIcongrid = null; }}><Icon name="x" /> Clear Icongrid</button>
         {/if}
     </div>
-    <div class="counts" aria-live="polite">Number of icons selected: <strong>{selectedFiles.length}</strong></div>
+    <div class="counts" aria-live="polite"><strong>{selectedFiles.length}</strong> icon{selectedFiles.length === 1 ? '' : 's'} added</div>
     <div class="group">
         <button on:click={clearFiles}><Icon name="trash" /> Clear Icons</button>
         <button id="add-icons" on:click={(_)=>openFileDialog(onFileSelection, 'image/png')}><Icon name="image-plus" /> Add Icons</button>
@@ -166,10 +166,9 @@
         overflow: auto;
         overscroll-behavior: contain;
         -webkit-overflow-scrolling: touch;
-        padding: 12px;
-        background-color: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
+        padding: 16px;
+        background-color: var(--cel);
+        border-radius: var(--r-window);
     }
 
     #preview-div img {
@@ -218,10 +217,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 8px 12px;
-        padding: 8px 8px 13px;
-        background-color: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
+        padding: 4px 0;
     }
 
     .group {
@@ -258,8 +254,8 @@
     }
 
     dialog#loading-dialog {
-        border: 1px solid var(--border-strong);
-        border-radius: 14px;
+        border: 0;
+        border-radius: var(--r-dialog);
         background-color: var(--surface);
         color: var(--text);
         box-shadow: var(--shadow);
@@ -267,6 +263,9 @@
     }
 
     @media screen and (max-width: 720px) {
+        .group { flex: 1 1 100%; }
+        .group button, .group .chip { flex: 1 1 40%; justify-content: center; }
+        .group #generate-grid { flex-basis: 100%; }
         .counts {
             order: 3;
             flex: 1 1 100%;

@@ -75,10 +75,8 @@
 
 <style>
 	dialog {
-		border: 1px solid var(--outline);
-		border-radius: var(--r-window);
-		--radius: 10px;
-		--radius-sm: 8px;
+		border: 0;
+		border-radius: var(--r-dialog);
 		padding: 0;
 		background-color: var(--surface);
 		color: var(--text);
@@ -110,13 +108,12 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 12px;
-		padding: 6px 8px 6px 18px;
-		border-bottom: 1px solid var(--border);
+		padding: 14px 14px 6px 24px;
 		flex: none;
 	}
 	.modal-title {
 		font-family: var(--font-ui);
-		font-size: 1rem;
+		font-size: 1.15rem;
 		font-weight: 600;
 		min-width: 0;
 	}
@@ -143,7 +140,7 @@
 		overflow: auto;
 		overscroll-behavior: contain;
 		-webkit-overflow-scrolling: touch;
-		padding: 16px 18px;
+		padding: 10px 24px 20px;
 	}
 	dialog.lg .modal-body {
 		display: flex;
@@ -154,8 +151,7 @@
 		flex-wrap: wrap;
 		justify-content: flex-end;
 		gap: 8px;
-		padding: 12px 18px 14px;
-		border-top: 1px solid var(--border);
+		padding: 8px 24px 22px;
 		flex: none;
 	}
 	.modal-footer :global(button:not(.icon-btn)) {
@@ -199,8 +195,7 @@
 		width: 100vw;
 		margin: auto 0 0;
 		max-height: 88dvh;
-		border-radius: 14px 14px 0 0;
-		border-bottom: 0;
+		border-radius: 24px 24px 0 0;
 		animation-name: sheet-in;
 		animation-duration: 420ms;
 		animation-timing-function: var(--ease-spring);
@@ -215,7 +210,10 @@
 	}
 	:global(html[data-layout="phone"]) dialog.full .back-btn { display: inline-flex; }
 	:global(html[data-layout="phone"]) dialog.full .modal-footer { display: none; }
-	:global(html[data-layout="phone"]) dialog.full .modal-body { padding: 8px 10px; }
+	:global(html[data-layout="phone"]) dialog.full .modal-body { padding: 8px 14px; }
+	:global(html[data-layout="phone"]) dialog.full .modal-header { padding: 8px 14px 4px 6px; }
+	:global(html[data-layout="phone"]) dialog:not(.full) .modal-header { padding: 14px 10px 4px 20px; }
+	:global(html[data-layout="phone"]) dialog:not(.full) .modal-body { padding-left: 20px; padding-right: 20px; }
 	:global(html[data-layout="phone"]) dialog.full .modal-header > .icon-btn { display: none; }
 	:global(html[data-layout="phone"]) dialog.full .modal-title { flex: 1 1 auto; }
 	@keyframes sheet-in { from { opacity: 0.4; transform: translateY(70px); } to { opacity: 1; transform: none; } }
